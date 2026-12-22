@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { accessCookie, api, ApiError, type Campaign, type LaunchAuthorization, type GenerationJob, type ImportReport, type Workspace } from "./api-client";
+import { accessCookie, api, ApiError, type Campaign, type ExperimentMetrics, type Provenance, type LaunchAuthorization, type GenerationJob, type ImportReport, type Workspace } from "./api-client";
 
 export type FormState = { error?: string; message?: string; key?: string; report?: ImportReport; job?: GenerationJob };
 
@@ -199,5 +199,71 @@ export async function reconcileEmail(
     }));
     revalidatePath(`/runs/${run}`);
     return {};
+  } catch (error) { return failure(error); }
+}
+
+function analyticsPath(campaign: string, provenance: Provenance, experiment?: string) {
+  const query = new URLSearchParams({ provenance });
+  if (experiment) query.set("experiment", experiment);
+  return `/campaigns/${campaign}/analytics?${query}`;
+}
+
+export async function simulateExperiment(
+  workspace: string, campaign: string, _: FormState, form: FormData,
+): Promise<FormState> {
+  let id: string;
+  try {
+    const payload = {
+      probability_a: Number(field(form, "probability_a")) / 100,
+      probability_b: Number(field(form, "probability_b")) / 100,
+      seed: Number(field(form, "seed")),
+      max_contacts_per_persona: Number(field(form, "max_contacts_per_persona")),
+    };
+    const result = await api<ExperimentMetrics>(
+      `/workspaces/${workspace}/campaigns/${campaign}/experiments/simulate`, json("POST", payload),
+    );
+    id = result.experiment_id;
+  } catch (error) { return failure(error); }
+  revalidatePath(`/campaigns/${campaign}/analytics`);
+  redirect(analyticsPath(campaign, "simulated", id));
+}
+
+export async function finalizeExperiment(
+  workspace: string, campaign: string, experiment: string,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/campaigns/${campaign}/experiments/${experiment}/finalize`, { method: "POST" });
+    revalidatePath(`/campaigns/${campaign}/analytics`);
+    return { message: "The fixed attribution window has been finalized." };
+  } catch (error) { return failure(error); }
+}
+
+export async function proposeAllocation(
+  workspace: string, campaign: string, experiment: string,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/campaigns/${campaign}/optimize`, json("POST", { experiment_id: experiment }));
+    revalidatePath(`/campaigns/${campaign}/analytics`);
+    return { message: "The optimization assessment is available below." };
+  } catch (error) { return failure(error); }
+}
+
+export async function decideAllocation(
+  workspace: string, campaign: string, proposal: string, verdict: "APPROVE" | "REJECT",
+  _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/proposals/${proposal}/decision`, json("POST", { verdict, note: field(form, "note") }));
+    revalidatePath(`/campaigns/${campaign}/analytics`);
+    return { message: verdict === "APPROVE" ? "Allocation change approved." : "Proposal rejected." };
+  } catch (error) { return failure(error); }
+}
+
+export async function applyAllocation(workspace: string, campaign: string, proposal: string): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/proposals/${proposal}/apply`, { method: "POST" });
+    revalidatePath(`/campaigns/${campaign}`);
+    revalidatePath(`/campaigns/${campaign}/analytics`);
+    return { message: "New campaign version created. Review it before launching." };
   } catch (error) { return failure(error); }
 }

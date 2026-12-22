@@ -285,3 +285,80 @@ class WorkflowEvent(ScopedRecord, Base):
     source_key: Mapped[str | None]
     recipient_id: Mapped[UUID | None] = mapped_column(ForeignKey("run_recipients.id"))
     detail: Mapped[str]
+
+
+class Experiment(ScopedRecord, Base):
+    __tablename__ = "experiments"
+    __table_args__ = (UniqueConstraint("campaign_version_id", "provenance", "snapshot_hash"),)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    campaign_version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("campaign_versions.id"), index=True
+    )
+    provenance: Mapped[str]
+    snapshot_hash: Mapped[str]
+    metric: Mapped[str]
+    hypothesis: Mapped[str]
+    salt: Mapped[str]
+    starts_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    ends_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    min_per_arm: Mapped[int]
+    allocations: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    configuration: Mapped[dict[str, Any]] = mapped_column(JSON)
+    closed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    final_summary: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+
+class ExperimentAssignment(ScopedRecord, Base):
+    __tablename__ = "experiment_assignments"
+    __table_args__ = (UniqueConstraint("experiment_id", "contact_id"),)
+    experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"), index=True)
+    contact_id: Mapped[UUID] = mapped_column(ForeignKey("contacts.id"))
+    persona_id: Mapped[UUID]
+    segment: Mapped[str]
+    variant: Mapped[str]
+
+
+class EngagementEvent(ScopedRecord, Base):
+    __tablename__ = "engagement_events"
+    __table_args__ = (
+        UniqueConstraint("experiment_id", "source_key"),
+        UniqueConstraint("assignment_id", "kind"),
+    )
+    experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"), index=True)
+    assignment_id: Mapped[UUID] = mapped_column(ForeignKey("experiment_assignments.id"), index=True)
+    run_id: Mapped[UUID | None] = mapped_column(ForeignKey("workflow_runs.id"))
+    source_key: Mapped[str]
+    kind: Mapped[str]
+    occurred_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class AllocationProposal(ScopedRecord, Base):
+    __tablename__ = "allocation_proposals"
+    __table_args__ = (UniqueConstraint("experiment_id", "base_snapshot_hash", "evidence_hash"),)
+    experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"), index=True)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    base_version_id: Mapped[UUID] = mapped_column(ForeignKey("campaign_versions.id"))
+    base_snapshot_hash: Mapped[str]
+    evidence_hash: Mapped[str]
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSON)
+    change: Mapped[dict[str, Any]] = mapped_column(JSON)
+    status: Mapped[str]
+    reviewer_id: Mapped[UUID | None] = mapped_column(ForeignKey("local_users.id"))
+    decision_note: Mapped[str | None]
+    decision_hash: Mapped[str | None]
+    applied_version_id: Mapped[UUID | None] = mapped_column(ForeignKey("campaign_versions.id"))
+
+
+class CampaignInsight(ScopedRecord, Base):
+    __tablename__ = "campaign_insights"
+    proposal_id: Mapped[UUID] = mapped_column(ForeignKey("allocation_proposals.id"), unique=True)
+    before_experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"))
+    after_experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"))
+    evidence: Mapped[dict[str, Any]] = mapped_column(JSON)
+    limitations: Mapped[str]
+
+
+class ExperimentRun(ScopedRecord, Base):
+    __tablename__ = "experiment_runs"
+    experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"), index=True)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_runs.id"), unique=True)

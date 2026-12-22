@@ -9,7 +9,7 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | 2: AI creation | Fixture flow verified locally | Typed plans, 12 assets, progress, and immutable revisions |
 | 3: approval | Verified with fixtures | Exact snapshot approval and stale approval blocking |
 | 4: execution | Verified locally | Durable local actions and crash recovery |
-| 5: experiments | Not started | Provenance-aware metrics and guarded optimization |
+| 5: experiments | Verified locally | Separate provenance, fixed-horizon results, and approved optimization |
 | 6: hardening | Not started | Reproducible complete MVP demo |
 | 7–8: enhancements | Deferred | Follow P0 completion |
 
@@ -65,3 +65,16 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
   The run page and the Next.js SSE proxy were verified over HTTP.
 - The fixed demo template selects up to four contacts. Sticky experiment assignment, attribution,
   engagement analysis, and optimization are part of Phase 5.
+
+
+## Phase 5 verification
+
+- All 40 backend tests and the frontend production build, lint, and type checks pass. The tests
+  cover stable assignment, deduplicated workflow events, independent provenance, insufficient
+  samples, fixed-window completion, allocation tampering, approval, and version integrity.
+- Docker Compose started after the Phase 5 migration, and Alembic found no schema drift. The
+  live smoke test captured a local signup and four test emails, ran a separate 200-contact
+  simulation, approved and applied a bounded allocation change, recorded follow-up evidence,
+  and launched and completed the updated campaign version.
+- The analytics page was verified over HTTP. Local workflow runs are capped at four contacts,
+  so the seeded simulator is the demonstration path for a statistically eligible sample.

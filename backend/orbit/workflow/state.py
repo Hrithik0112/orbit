@@ -13,6 +13,7 @@ from orbit.db.models import (
     WorkflowStep,
     WorkflowVersion,
 )
+from orbit.experiments.ingestion import ingest_workflow_event
 from orbit.review.policy import canonical_hash
 from orbit.workflow.graph import Graph, Node
 
@@ -115,6 +116,7 @@ def event(
 ) -> None:
     # Callers hold the run lock. Unique sequence and source keys back the replay cursor.
     run.event_cursor += 1
+    recorded_at = now()
     db.add(
         WorkflowEvent(
             workspace_id=run.workspace_id,
@@ -125,8 +127,11 @@ def event(
             step_key=step.node_key if step else None,
             recipient_id=recipient.id if recipient else None,
             source_key=source_key,
+            created_at=recorded_at,
         )
     )
+    if recipient is not None:
+        ingest_workflow_event(db, run, recipient, kind, run.event_cursor, recorded_at)
 
 
 def complete(

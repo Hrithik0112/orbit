@@ -51,6 +51,7 @@ export default async function CampaignDetail({ params, searchParams }: {
     <Nav signedIn />
     <div className="intro"><Link href="/campaigns">All campaigns</Link><h1>{campaign.name}</h1>
       <span className="badge">{displayStatus}</span>
+      <Link className="campaign-analytics" href={`/campaigns/${id}/analytics`}>Analytics and optimization</Link>
     </div>
     <section className="panel"><h2>Campaign brief</h2>
       <dl><dt>Objective</dt><dd>{campaign.objective}</dd>
