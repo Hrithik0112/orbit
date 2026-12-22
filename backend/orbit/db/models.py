@@ -1,7 +1,8 @@
 from datetime import datetime
+from typing import Any
 from uuid import UUID, uuid4
 
-from sqlalchemy import DateTime, ForeignKey, ForeignKeyConstraint, UniqueConstraint, func
+from sqlalchemy import JSON, DateTime, ForeignKey, ForeignKeyConstraint, UniqueConstraint, func
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -93,3 +94,63 @@ class AuditEvent(ScopedRecord, Base):
     version: Mapped[int | None]
     trace_id: Mapped[str]
     result: Mapped[str] = mapped_column(default="success")
+
+
+class GenerationJob(ScopedRecord, Base):
+    __tablename__ = "generation_jobs"
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("local_users.id"))
+    trace_id: Mapped[str]
+    status: Mapped[str]
+    stage: Mapped[str]
+    event_sequence: Mapped[int]
+    context: Mapped[dict[str, Any]] = mapped_column(JSON)
+    provider: Mapped[str]
+    model: Mapped[str]
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    error_code: Mapped[str | None]
+    error_message: Mapped[str | None]
+
+
+class CampaignVersion(ScopedRecord, Base):
+    __tablename__ = "campaign_versions"
+    __table_args__ = (UniqueConstraint("campaign_id", "number"),)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    job_id: Mapped[UUID] = mapped_column(ForeignKey("generation_jobs.id"), unique=True)
+    number: Mapped[int]
+    plan: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class Asset(ScopedRecord, Base):
+    __tablename__ = "assets"
+    __table_args__ = (UniqueConstraint("campaign_version_id", "persona_id", "variant", "channel"),)
+    campaign_version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("campaign_versions.id"), index=True
+    )
+    persona_id: Mapped[UUID]
+    variant: Mapped[str]
+    channel: Mapped[str]
+    revision: Mapped[int]
+
+
+class AssetVersion(ScopedRecord, Base):
+    __tablename__ = "asset_versions"
+    __table_args__ = (UniqueConstraint("asset_id", "number"),)
+    asset_id: Mapped[UUID] = mapped_column(ForeignKey("assets.id"), index=True)
+    number: Mapped[int]
+    content: Mapped[dict[str, Any]] = mapped_column(JSON)
+    content_hash: Mapped[str]
+    checks: Mapped[list[str]] = mapped_column(JSON)
+
+
+class AgentRun(ScopedRecord, Base):
+    __tablename__ = "agent_runs"
+    __table_args__ = (UniqueConstraint("job_id", "prompt_version"),)
+    job_id: Mapped[UUID] = mapped_column(ForeignKey("generation_jobs.id"), index=True)
+    prompt_version: Mapped[str]
+    model: Mapped[str]
+    duration_ms: Mapped[int]
+    attempts: Mapped[int]
+    input_tokens: Mapped[int | None]
+    output_tokens: Mapped[int | None]
+    outcome: Mapped[str]

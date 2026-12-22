@@ -1,6 +1,6 @@
 # Orbit
 
-Local-first AI marketing orchestration. Create a workspace, manage business context, import synthetic contacts, and draft a campaign. See the [PRD and phase plan](docs/Orbit-PRD.md), [implementation status](docs/implementation-status.md) and [architecture](docs/architecture.md).
+Local-first AI marketing orchestration. Create a workspace, manage business context, import synthetic contacts, and generate and review campaign drafts. See the [PRD and phase plan](docs/Orbit-PRD.md), [implementation status](docs/implementation-status.md) and [architecture](docs/architecture.md).
 
 ## Start locally
 
@@ -30,6 +30,20 @@ To import a CSV, use the headers `name,email,segment`. Use addresses in reserved
 as `example.test`. Duplicate addresses are skipped within the workspace, and invalid data rows
 are reported with line numbers. Malformed CSV files or files over the import limits are rejected
 as a whole. Campaign budgets are simulated amounts in USD.
+
+## Generate a plan and assets
+
+Open a draft in **Campaigns**, select a product and two different personas, and choose
+**Generate plan and assets**. Orbit saves the plan and 12 assets after validation. Review the
+two variants per persona, inspect claim references, and edit assets to create new copy revisions.
+A regeneration produces a new campaign version. Review-ready drafts will enter formal evaluation
+and approval in Phase 3.
+
+Fixture mode runs locally without a model download. To try Ollama, install it on the host,
+download a model that supports structured outputs, and set `MODEL_PROVIDER=ollama` and
+`OLLAMA_MODEL=<installed-model>` in `.env`. Restart the stack. Containers use
+`http://host.docker.internal:11434` by default. Native runs can use `http://127.0.0.1:11434`.
+See [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
 
 ## Native development and checks
 

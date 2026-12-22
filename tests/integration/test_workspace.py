@@ -1,37 +1,3 @@
-from pathlib import Path
-
-import pytest
-from alembic import command
-from alembic.config import Config
-from fastapi.testclient import TestClient
-from orbit.config import get_settings
-from orbit.db.session import engine_for
-from sqlalchemy import event
-
-from apps.api.main import app
-
-
-@pytest.fixture
-def client(tmp_path: Path, monkeypatch):
-    url = f"sqlite:///{tmp_path / 'orbit.db'}"
-    monkeypatch.setenv("DATABASE_URL", url)
-    get_settings.cache_clear()
-    engine = engine_for(url)
-
-    @event.listens_for(engine, "connect")
-    def enforce_foreign_keys(connection, _):
-        connection.execute("PRAGMA foreign_keys=ON")
-
-    config = Config("alembic.ini")
-    command.upgrade(config, "head")
-    with TestClient(app) as http:
-        yield http
-    command.downgrade(config, "base")
-    engine.dispose()
-    engine_for.cache_clear()
-    get_settings.cache_clear()
-
-
 def workspace(client, name="Orbit test", *, demo=False):
     response = client.post(
         "/api/v1/workspaces", json={"name": name, "owner_name": "Owner", "demo": demo}
@@ -143,3 +109,118 @@ def test_demo_seed_is_scoped_and_paginated(client):
     assert contacts["total"] == 200
     assert len(contacts["items"]) == 5
     assert all(contact["synthetic"] for contact in contacts["items"])
+
+
+def test_generation_review_revisions_and_job_replay(client, monkeypatch):
+    from orbit.agents.jobs import execute_generation
+
+    queued = []
+    monkeypatch.setattr("apps.api.generation.publish_generation", lambda *args: queued.append(args))
+    path, headers = workspace(client, "Demo", demo=True)
+    other_path, other_headers = workspace(client, "Other")
+    details = generation_details(client, path, headers)
+    campaign, payload = details
+    job = client.post(f"{campaign}/generate", headers=headers, json=payload)
+    assert job.status_code == 202, job.text
+    assert job.json()["status"] == "QUEUED"
+    assert client.get(campaign, headers=headers).json()["status"] == "GENERATING"
+    duplicate = client.post(f"{campaign}/generate", headers=headers, json=payload)
+    assert duplicate.json()["id"] == job.json()["id"]
+    assert len(queued) == 1
+    execute_generation(*queued[0])
+    execute_generation(*queued[0])
+    status = client.get(f"{campaign}/generation", headers=headers).json()
+    assert status["status"] == "SUCCEEDED"
+    assert client.get(campaign, headers=headers).json()["status"] == "REVIEW_READY"
+    stream = f"{campaign}/generation/{status['id']}/stream"
+    assert "text/event-stream" in client.get(stream, headers=headers).headers["content-type"]
+    assert '"status":"SUCCEEDED"' in client.get(stream, headers=headers).text
+    assert client.get(stream, headers=other_headers).status_code == 404
+    versions = client.get(f"{campaign}/versions", headers=headers).json()
+    assert len(versions) == 1
+    assert len(versions[0]["assets"]) == 12
+    assert versions[0]["plan"]["target_conversions"] == 20
+    assert versions[0]["plan"]["budget_cents"] == sum(
+        arm["budget_cents"]
+        for persona in versions[0]["plan"]["audiences"]
+        for arm in persona["variants"]
+    )
+    assert versions[0]["plan"]["attribution_days"] == 30
+    asset = versions[0]["assets"][0]
+    edit = dict(asset["revision"]["content"], expected_revision=1, headline="Try a diagram")
+    assert (
+        client.patch(
+            f"{other_path}/assets/{asset['id']}", headers=other_headers, json=edit
+        ).status_code
+        == 404
+    )
+    endpoint = f"{path}/assets/{asset['id']}"
+    revision = client.patch(endpoint, headers=headers, json=edit)
+    assert revision.status_code == 200, revision.text
+    assert revision.json()["number"] == 2
+    assert revision.json()["content_hash"] != asset["revision"]["content_hash"]
+    stale = client.patch(endpoint, headers=headers, json=edit)
+    assert stale.status_code == 409
+    history = client.get(f"{endpoint}/versions", headers=headers).json()
+    assert [row["number"] for row in history] == [2, 1]
+    assert history[1] == asset["revision"]
+    unsafe = client.patch(
+        endpoint,
+        headers=headers,
+        json=dict(edit, expected_revision=2, body="Visit https://example.test"),
+    )
+    assert unsafe.status_code == 422
+    assert len(client.get(f"{endpoint}/versions", headers=headers).json()) == 2
+
+
+def generation_details(client, path, headers):
+    products = client.get(f"{path}/context/products", headers=headers).json()["items"]
+    personas = client.get(f"{path}/context/personas", headers=headers).json()["items"]
+    campaign = client.get(f"{path}/campaigns", headers=headers).json()["items"][0]["id"]
+    return f"{path}/campaigns/{campaign}", {
+        "product_id": products[0]["id"],
+        "persona_ids": [persona["id"] for persona in personas],
+    }
+
+
+def test_bad_generation_preserves_previous_review_version(client, monkeypatch):
+    from uuid import uuid4
+
+    from orbit.agents.fixtures import fixture_outputs
+    from orbit.agents.jobs import execute_generation
+
+    queued = []
+    monkeypatch.setattr("apps.api.generation.publish_generation", lambda *args: queued.append(args))
+    path, headers = workspace(client, "Demo", demo=True)
+    campaign, payload = generation_details(client, path, headers)
+    assert client.post(f"{campaign}/generate", headers=headers, json=payload).status_code == 202
+    execute_generation(*queued[0])
+
+    def invalid_claim(context):
+        fixtures = fixture_outputs(context)
+        fixtures["creator-v1"]["assets"][0]["claim_ids"] = [str(uuid4())]
+        return fixtures
+
+    monkeypatch.setattr("orbit.agents.jobs.fixture_outputs", invalid_claim)
+    assert client.post(f"{campaign}/generate", headers=headers, json=payload).status_code == 202
+    execute_generation(*queued[1])
+    status = client.get(f"{campaign}/generation", headers=headers).json()
+    assert status["status"] == "FAILED"
+    assert status["error_code"] == "INVALID_OUTPUT"
+    assert client.get(campaign, headers=headers).json()["status"] == "REVIEW_READY"
+    assert [v["number"] for v in client.get(f"{campaign}/versions", headers=headers).json()] == [1]
+
+
+def test_queue_failure_returns_campaign_to_draft(client, monkeypatch):
+    def unavailable(*args):
+        raise ConnectionError("sensitive broker connection details")
+
+    monkeypatch.setattr("apps.api.generation.publish_generation", unavailable)
+    path, headers = workspace(client, "Demo", demo=True)
+    campaign, payload = generation_details(client, path, headers)
+    response = client.post(f"{campaign}/generate", headers=headers, json=payload)
+    assert response.status_code == 202
+    assert response.json()["error_code"] == "QUEUE_UNAVAILABLE"
+    assert "sensitive" not in response.text
+    assert client.get(campaign, headers=headers).json()["status"] == "DRAFT"
+    assert client.get(f"{campaign}/versions", headers=headers).json() == []

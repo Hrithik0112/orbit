@@ -6,9 +6,9 @@ Phase 0 supplies the service scaffold, settings guards, health/readiness, fixtur
 
 ## Model configuration
 
-Use `MODEL_PROVIDER=fixture` for setup and CI: no model download or API key is needed. `FixtureProvider` accepts named prompt fixtures and validates them with Pydantic. Campaign-specific fixtures and live generation/repair arrive in Phase 2.
+Use `MODEL_PROVIDER=fixture` for setup and CI: no model download or API key is needed. `FixtureProvider` accepts named prompt fixtures and validates them with Pydantic. Phase 2 provides campaign-specific fixtures and a local Ollama gateway with schema validation and bounded repair.
 
-For later live generation, install Ollama on the macOS host, benchmark RAM/latency, pull a suitable structured-output model, set `MODEL_PROVIDER=ollama` and `OLLAMA_MODEL` explicitly. Containers use `http://host.docker.internal:11434`; native development uses `http://127.0.0.1:11434`. Readiness verifies the selected model is installed via `/api/tags`. A ready Ollama endpoint does not imply generation is implemented. No unmeasured model or performance claims are made.
+For live generation, install Ollama on the macOS host, benchmark RAM/latency, pull a suitable structured-output model, set `MODEL_PROVIDER=ollama` and `OLLAMA_MODEL` explicitly. Containers use `http://host.docker.internal:11434`; native development uses `http://127.0.0.1:11434`. Readiness verifies the selected model is installed via `/api/tags`. Real-model quality and latency depend on the selected model and have not been benchmarked.
 
 ## Review of the PRD
 
@@ -28,3 +28,22 @@ Workspace mutations and their audit events commit together. Claim edits incremen
 counter. Phase 2 and Phase 3 will define immutable versions needed for generation and approval.
 Contact imports accept synthetic addresses with reserved domains. A workspace row lock and a
 unique workspace/email constraint guard concurrent imports and retries.
+
+
+## Phase 2 generation
+
+The API captures the selected product, two personas, active claim revisions, brand rules, and
+campaign brief in a workspace-scoped job before sending its ID to Celery. The worker claims the
+job once, runs the versioned planner and creator prompts, and records per-stage model, latency,
+attempts, and token usage where available. Generation gets one attempt and at most two repairs
+per stage. One transaction writes the validated plan, assets, and initial revisions.
+
+SSE publishes sanitized job snapshots with a sequence cursor. There is no model content in progress
+events. A failed or expired job leaves an earlier review version available, or returns the campaign
+to draft if one has never been generated. Expiration is reconciled when status is read or another
+job is requested. Automatic delivery recovery and a transactional outbox are Phase 4 work.
+
+Asset edits require the current revision and create a new hash and revision. Initial checks cover
+budget, expected audience and channel coverage, claim reference scope and revision, plain text,
+local CTA, and ad length. They do not establish factual accuracy of arbitrary model prose. Formal
+evaluation and approval arrive in Phase 3.

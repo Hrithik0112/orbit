@@ -38,8 +38,9 @@ async def check_dependencies(settings: Settings) -> dict[str, Check]:
         try:
             if name == "model":
                 if settings.model_provider == "ollama":
-                    async with httpx.AsyncClient(timeout=2) as client:
-                        response = await client.get(f"{settings.ollama_base_url}/api/tags")
+                    async with httpx.AsyncClient(timeout=2, trust_env=False) as client:
+                        base_url = settings.ollama_base_url.rstrip("/")
+                        response = await client.get(f"{base_url}/api/tags")
                         response.raise_for_status()
                         names = {m["name"] for m in response.json()["models"]}
                         model = settings.ollama_model

@@ -1,5 +1,6 @@
 from functools import lru_cache
 from typing import Literal
+from urllib.parse import urlsplit
 
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
@@ -21,8 +22,26 @@ class Settings(BaseSettings):
     def validate_local_mode(self) -> "Settings":
         if not self.simulation_mode:
             raise ValueError("This build supports simulation mode only")
-        if self.model_provider == "ollama" and not self.ollama_model.strip():
-            raise ValueError("OLLAMA_MODEL is required for the Ollama provider")
+        if self.model_provider == "ollama":
+            if not self.ollama_model.strip() or self.ollama_model.endswith((":cloud", "-cloud")):
+                raise ValueError("OLLAMA_MODEL is required and must name an installed local model.")
+            url = urlsplit(self.ollama_base_url)
+            if (
+                url.scheme != "http"
+                or url.hostname
+                not in {
+                    "localhost",
+                    "127.0.0.1",
+                    "::1",
+                    "host.docker.internal",
+                }
+                or url.username
+                or url.password
+                or url.path not in {"", "/"}
+                or url.query
+                or url.fragment
+            ):
+                raise ValueError("OLLAMA_BASE_URL must refer to the local Ollama service.")
         return self
 
 
