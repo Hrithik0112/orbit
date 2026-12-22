@@ -1,6 +1,6 @@
 # Orbit
 
-Local-first AI marketing orchestration. Phase 0 foundation; campaign features begin in Phase 1. See the [PRD and phase plan](docs/Orbit-PRD.md), [implementation status](docs/implementation-status.md) and [architecture](docs/architecture.md).
+Local-first AI marketing orchestration. Create a workspace, manage business context, import synthetic contacts, and draft a campaign. See the [PRD and phase plan](docs/Orbit-PRD.md), [implementation status](docs/implementation-status.md) and [architecture](docs/architecture.md).
 
 ## Start locally
 
@@ -19,6 +19,18 @@ This creates `.env` from `.env.example` if absent and builds/starts PostgreSQL, 
 
 `docker compose down` stops services and retains database data. `docker compose logs -f api worker` inspects startup. If Docker is unavailable, start Docker Desktop before running the script. No campaign emails or other actions are implemented yet. Simulation mode is mandatory.
 
+## Try the Phase 1 workspace
+
+Open the web app and create a workspace. Select **Use the Archflow demo** to seed one product,
+an approved claim, two personas, 200 synthetic contacts, and a draft campaign. Save the access
+key shown during setup. After signing out, use it to reopen the workspace. Each workspace gets a
+separate owner key. This local version has no account recovery or shared-workspace invitations.
+
+To import a CSV, use the headers `name,email,segment`. Use addresses in reserved domains such
+as `example.test`. Duplicate addresses are skipped within the workspace, and invalid data rows
+are reported with line numbers. Malformed CSV files or files over the import limits are rejected
+as a whole. Campaign budgets are simulated amounts in USD.
+
 ## Native development and checks
 
 Prerequisites: Python 3.12+, uv 0.9.18, Node.js 22+, npm. Locks pin dependency resolution. To run the API natively, configure reachable dependency URLs in your environment; Compose services use internal hostnames by default.
@@ -35,4 +47,4 @@ npm run typecheck
 npm run build
 ```
 
-Run the web with `npm run dev`; run the API with `uv run uvicorn apps.api.main:app --reload`. The web reads `API_BASE_URL` server-side (default `http://127.0.0.1:8000`). CI checks the fixture-only code and boots the full Compose stack without model keys. [Model configuration](docs/architecture.md#model-configuration) covers host Ollama setup for later phases.
+Run the web with `npm run dev`. With PostgreSQL configured, run `uv run alembic upgrade head` before starting the API with `uv run uvicorn apps.api.main:app --reload`. The Compose API applies migrations on startup. The web reads `API_BASE_URL` server-side (default `http://127.0.0.1:8000`). CI checks the fixture-only code and boots the full Compose stack without model keys. [Model configuration](docs/architecture.md#model-configuration) covers host Ollama setup for later phases.
