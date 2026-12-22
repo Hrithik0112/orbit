@@ -38,6 +38,8 @@ jobs:
       - run: curl --fail http://127.0.0.1:8000/api/v1/health
       - run: curl --fail http://127.0.0.1:8000/api/v1/ready
       - run: docker compose exec -T worker celery -A orbit.workers.app:celery_app inspect ping --timeout 10
+      - run: docker compose exec -T api alembic check
+      - run: python3 tests/e2e/generation_smoke.py
       - if: always()
         run: docker compose logs --tail 80
       - if: always()

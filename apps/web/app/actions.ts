@@ -3,9 +3,9 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { accessCookie, api, ApiError, type Campaign, type ImportReport, type Workspace } from "./api-client";
+import { accessCookie, api, ApiError, type Campaign, type GenerationJob, type ImportReport, type Workspace } from "./api-client";
 
-export type FormState = { error?: string; message?: string; key?: string; report?: ImportReport };
+export type FormState = { error?: string; message?: string; key?: string; report?: ImportReport; job?: GenerationJob };
 
 const field = (form: FormData, name: string) => String(form.get(name) ?? "");
 const json = (method: string, payload: object): RequestInit => ({ method, body: JSON.stringify(payload) });
@@ -114,4 +114,31 @@ export async function createCampaign(workspace: string, _: FormState, form: Form
   } catch (error) { return failure(error); }
   revalidatePath("/campaigns");
   redirect(`/campaigns/${campaign.id}`);
+}
+
+export async function queueGeneration(
+  workspace: string, campaign: string, _: FormState, form: FormData,
+): Promise<FormState> {
+  const first = field(form, "first_persona");
+  const second = field(form, "second_persona");
+  if (first === second) return { error: "Choose two different personas." };
+  try {
+    const job = await api<GenerationJob>(`/workspaces/${workspace}/campaigns/${campaign}/generate`,
+      json("POST", { product_id: field(form, "product_id"), persona_ids: [first, second] }));
+    revalidatePath(`/campaigns/${campaign}`);
+    return { job };
+  } catch (error) { return failure(error); }
+}
+
+export async function updateAsset(
+  workspace: string, campaign: string, asset: string, revision: number, _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/assets/${asset}`, json("PATCH", {
+      expected_revision: revision, headline: field(form, "headline"), body: field(form, "body"),
+      cta: field(form, "cta"), cta_path: "/trial", claim_ids: form.getAll("claim_id").map(String),
+    }));
+    revalidatePath(`/campaigns/${campaign}`);
+    return { message: "Asset revision saved." };
+  } catch (error) { return failure(error); }
 }

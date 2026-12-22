@@ -1,4 +1,4 @@
-"""Phase 0 fixture contract; live generation is introduced in Phase 2."""
+"""Typed fixture provider for deterministic generation."""
 
 from copy import deepcopy
 from typing import Protocol, TypeVar
@@ -21,7 +21,7 @@ class FixtureProvider:
     async def generate(
         self, schema: type[Result], *, prompt_version: str, context: dict[str, object]
     ) -> Result:
-        # Fixture payloads are validated exactly as live provider results will be.
+        # Fixture payloads are validated using the same schema as live provider results.
         if prompt_version not in self._fixtures:
             raise ValueError(f"Unknown fixture prompt version: {prompt_version}")
         return schema.model_validate(deepcopy(self._fixtures[prompt_version]))

@@ -6,7 +6,7 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | --- | --- | --- |
 | 0: setup | Verified | Local Compose boot, readiness and worker ping passed |
 | 1: context / UX | Implemented and verified locally | Workspace isolation, draft creation and safe contact import |
-| 2: AI creation | Not started | Validated typed plan and persona assets |
+| 2: AI creation | Fixture flow verified locally | Typed plans, 12 assets, progress, and immutable revisions |
 | 3: approval | Not started | Exact snapshot approval and stale approval blocking |
 | 4: execution | Not started | Durable local actions and crash recovery |
 | 5: experiments | Not started | Provenance-aware metrics and guarded optimization |
@@ -26,3 +26,15 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
 - The Next.js production build, frontend lint/typecheck, and backend lint/typecheck pass.
 - Against the Docker PostgreSQL stack, Alembic reports no model/schema drift. A live smoke test verified the 200-contact seed, cross-workspace access denial, four concurrent imports producing one new contact, campaign creation, audit history, and authenticated workspace and campaign page rendering.
 - The interactive browser host was unavailable. The live web smoke test verified rendered pages over HTTP.
+
+
+## Phase 2 verification
+
+- The backend suite passes 18 tests. It covers duplicate job delivery, malformed or unsupported
+  model output, bounded repair, timeouts, queue failure, and optimistic asset revision checks.
+- Frontend lint, type checking, and the production build pass.
+- Docker Compose started against the existing Phase 1 database. Alembic reported no schema drift.
+  The Compose smoke test exercised Celery generation, PostgreSQL persistence, authenticated SSE
+  through Next.js, rendered review pages, asset edits, and regeneration preserving previous versions.
+- Ollama's HTTP contract is tested with mocked responses. No installed model was used for this
+  verification. Live model quality and latency and interactive browser testing remain unverified.

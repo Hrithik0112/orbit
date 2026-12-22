@@ -41,3 +41,39 @@ export function offsetOf(value: string | string[] | undefined) {
   const n = Number(value);
   return Number.isSafeInteger(n) && n > 0 && n <= 2_000_000_000 ? n : 0;
 }
+
+export type GenerationJob = {
+  id: string;
+  status: "QUEUED" | "RUNNING" | "SUCCEEDED" | "FAILED";
+  stage: string;
+  sequence: number;
+  error_code: string | null;
+  error_message: string | null;
+};
+
+export type AssetRevision = {
+  number: number;
+  content: { headline: string; body: string; cta: string; cta_path: string; claim_ids: string[] };
+  checks: string[];
+  content_hash: string;
+};
+
+export type GeneratedVersion = {
+  id: string;
+  number: number;
+  product_name: string;
+  personas: { id: string; name: string }[];
+  claims: { id: string; statement: string; revision: number; source: string }[];
+  plan: {
+    summary: string;
+    success_criteria: string;
+    target_conversions: number;
+    attribution_days: number;
+    audiences: {
+      persona_id: string;
+      rationale: string;
+      variants: { key: string; hypothesis: string; budget_cents: number }[];
+    }[];
+  };
+  assets: { id: string; persona_id: string; variant: string; channel: string; revision: AssetRevision }[];
+};
