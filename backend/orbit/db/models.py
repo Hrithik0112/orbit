@@ -195,3 +195,93 @@ class LaunchRequest(ScopedRecord, Base):
     trace_id: Mapped[str]
     idempotency_key: Mapped[str]
     snapshot_hash: Mapped[str]
+
+
+class WorkflowVersion(ScopedRecord, Base):
+    __tablename__ = "workflow_versions"
+    name: Mapped[str]
+    graph: Mapped[dict[str, Any]] = mapped_column(JSON)
+    graph_hash: Mapped[str]
+
+
+class WorkflowRun(ScopedRecord, Base):
+    __tablename__ = "workflow_runs"
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    campaign_version_id: Mapped[UUID] = mapped_column(ForeignKey("campaign_versions.id"))
+    launch_id: Mapped[UUID] = mapped_column(ForeignKey("launch_requests.id"), unique=True)
+    workflow_version_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_versions.id"))
+    status: Mapped[str]
+    previous_status: Mapped[str | None]
+    event_cursor: Mapped[int]
+    error: Mapped[str | None]
+
+
+class WorkflowStep(ScopedRecord, Base):
+    __tablename__ = "workflow_steps"
+    __table_args__ = (UniqueConstraint("run_id", "node_key"),)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_runs.id"), index=True)
+    node_key: Mapped[str]
+    status: Mapped[str]
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    deadline_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lease_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    lease_id: Mapped[UUID | None]
+    error: Mapped[str | None]
+
+
+class WorkflowOutbox(ScopedRecord, Base):
+    __tablename__ = "workflow_outbox"
+    step_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_steps.id"), unique=True)
+    available_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)
+    publish_attempts: Mapped[int]
+    last_published_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RunRecipient(ScopedRecord, Base):
+    __tablename__ = "run_recipients"
+    __table_args__ = (UniqueConstraint("run_id", "contact_id"),)
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_runs.id"), index=True)
+    contact_id: Mapped[UUID] = mapped_column(ForeignKey("contacts.id"))
+    persona_id: Mapped[UUID]
+    variant: Mapped[str]
+    landing_token: Mapped[UUID] = mapped_column(default=uuid4, unique=True)
+    email_version_id: Mapped[UUID] = mapped_column(ForeignKey("asset_versions.id"))
+    landing_version_id: Mapped[UUID] = mapped_column(ForeignKey("asset_versions.id"))
+    ad_version_id: Mapped[UUID] = mapped_column(ForeignKey("asset_versions.id"))
+    landing_published: Mapped[bool]
+    converted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class ChannelAction(ScopedRecord, Base):
+    __tablename__ = "channel_actions"
+    step_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_steps.id"), index=True)
+    recipient_id: Mapped[UUID] = mapped_column(ForeignKey("run_recipients.id"))
+    action_key: Mapped[str] = mapped_column(unique=True)
+    channel: Mapped[str]
+    status: Mapped[str]
+    attempts: Mapped[int]
+    provider_ref: Mapped[str | None]
+
+
+class ActionAttempt(ScopedRecord, Base):
+    __tablename__ = "action_attempts"
+    __table_args__ = (UniqueConstraint("action_id", "number"),)
+    action_id: Mapped[UUID] = mapped_column(ForeignKey("channel_actions.id"), index=True)
+    number: Mapped[int]
+    status: Mapped[str]
+    detail: Mapped[str | None]
+
+
+class WorkflowEvent(ScopedRecord, Base):
+    __tablename__ = "workflow_events"
+    __table_args__ = (
+        UniqueConstraint("run_id", "sequence"),
+        UniqueConstraint("run_id", "source_key"),
+    )
+    run_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_runs.id"), index=True)
+    sequence: Mapped[int]
+    kind: Mapped[str]
+    step_key: Mapped[str | None]
+    source_key: Mapped[str | None]
+    recipient_id: Mapped[UUID | None] = mapped_column(ForeignKey("run_recipients.id"))
+    detail: Mapped[str]

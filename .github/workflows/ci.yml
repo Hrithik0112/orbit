@@ -40,6 +40,7 @@ jobs:
       - run: docker compose exec -T worker celery -A orbit.workers.app:celery_app inspect ping --timeout 10
       - run: docker compose exec -T api alembic check
       - run: python3 tests/e2e/generation_smoke.py
+      - run: python3 tests/e2e/workflow_smoke.py --restart-worker
       - if: always()
         run: docker compose logs --tail 80
       - if: always()

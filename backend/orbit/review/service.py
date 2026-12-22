@@ -227,7 +227,7 @@ def authorize_execution(
     """Call with the workspace and campaign locks held in the execution transaction."""
     if not simulation_mode:
         raise ReviewBlocked("Only simulated launches are supported.")
-    if campaign.status not in {"APPROVED", "ACTIVE"}:
+    if campaign.status not in {"APPROVED", "ACTIVE", "PAUSED", "COMPLETED", "CANCELLED", "FAILED"}:
         raise ReviewBlocked("Approve the current campaign snapshot before launching.")
     approval = db.scalar(
         select(Approval).where(

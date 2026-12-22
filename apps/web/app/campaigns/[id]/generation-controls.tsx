@@ -12,13 +12,14 @@ const stages: Record<string, string> = {
   complete: "Campaign plan and assets are ready for review.",
 };
 
-export function GenerationControls({ workspace, campaign, initial, products, personas, hasVersion }: {
+export function GenerationControls({ workspace, campaign, initial, products, personas, hasVersion, activeRun }: {
   workspace: string;
   campaign: string;
   initial: GenerationJob | null;
   products: ContextRecord[];
   personas: ContextRecord[];
   hasVersion: boolean;
+  activeRun: boolean;
 }) {
   const router = useRouter();
   const [state, submit, pending] = useActionState(queueGeneration.bind(null, workspace, campaign), {});
@@ -52,7 +53,7 @@ export function GenerationControls({ workspace, campaign, initial, products, per
     {products.length === 0 || personas.length < 2
       ? <p>Add a product and two personas in Workspace to generate a plan.</p>
       : <form action={submit}>
-        <fieldset disabled={pending || running}>
+        <fieldset disabled={pending || running || activeRun}>
           <label>Product<select name="product_id">{products.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}</select></label>
           {["first_persona", "second_persona"].map((field, index) => <label key={field}>
             {index === 0 ? "First persona" : "Second persona"}

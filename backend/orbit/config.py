@@ -1,8 +1,8 @@
 from functools import lru_cache
-from typing import Literal
+from typing import Annotated, Literal
 from urllib.parse import urlsplit
 
-from pydantic import model_validator
+from pydantic import Field, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -16,7 +16,9 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://orbit:orbit_local_only@postgres:5432/orbit"
     redis_url: str = "redis://redis:6379/0"
     smtp_host: Literal["mailpit", "localhost", "127.0.0.1"] = "mailpit"
-    smtp_port: int = 1025
+    smtp_port: Annotated[int, Field(ge=1025, le=1025)] = 1025
+    workflow_wait_seconds: Annotated[int, Field(ge=1, le=300)] = 2
+    workflow_conversion_seconds: Annotated[int, Field(ge=1, le=300)] = 45
 
     @model_validator(mode="after")
     def validate_local_mode(self) -> "Settings":

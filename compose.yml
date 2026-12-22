@@ -49,6 +49,13 @@ services:
   worker:
     <<: *backend
     command: ["celery", "-A", "orbit.workers.app:celery_app", "worker", "--loglevel=info", "--concurrency=2"]
+  dispatcher:
+    <<: *backend
+    depends_on:
+      api:
+        condition: service_healthy
+    command: ["python", "-m", "orbit.workflow.dispatcher"]
+    restart: unless-stopped
   web:
     build:
       context: .

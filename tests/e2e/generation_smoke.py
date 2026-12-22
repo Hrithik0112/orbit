@@ -96,6 +96,10 @@ def main() -> None:
     )
     assert launch["status"] == "AUTHORIZED"
     assert "Approved snapshot." in page(f"/campaigns/{campaign_id}", key)
+    assert (
+        call(f"{scope}/runs/{launch['run_id']}/cancel", key=key, method="POST")["status"]
+        == "CANCELLED"
+    )
     asset = version["assets"][0]
     endpoint = f"{scope}/assets/{asset['id']}"
     revised = call(

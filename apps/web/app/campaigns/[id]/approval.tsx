@@ -19,7 +19,7 @@ export function ApprovalPanel({ workspace, campaign, version, review, busy }: {
 
   return <section className="panel">
     <h2>Evaluation and approval</h2>
-    {busy ? <p className="muted">Evaluation is available when generation finishes.</p> :
+    {busy ? <p className="muted">Evaluation is available when the active work finishes.</p> :
       <ActionForm action={evaluateCampaign.bind(null, workspace, campaign, version.id)}
         label={result ? "Re-evaluate current revisions" : "Evaluate draft"}>
         {review.rubric_available && <label className="check">
@@ -70,10 +70,10 @@ export function ApprovalPanel({ workspace, campaign, version, review, busy }: {
         </ActionForm>
       </details>
     </div>}
-    {review.approval_current && decision && <div className="review-result">
+    {!busy && review.approval_current && decision && <div className="review-result">
       <ActionForm action={authorizeLaunch.bind(null, workspace, campaign, decision.id)}
-        label="Authorize simulation launch" confirm="Record a launch authorization for this approved snapshot?" />
-      <p className="muted">This records the authorization. The workflow runner is part of Phase 4.</p>
+        label="Launch simulation" confirm="Launch this approved snapshot using local test channels?" />
+      <p className="muted">Starts a local run with up to four matching synthetic contacts.</p>
     </div>}
   </section>;
 }

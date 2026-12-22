@@ -10,14 +10,14 @@ Prerequisite: Docker Desktop with Compose running. Initial images/dependencies r
 ./scripts/dev.sh
 ```
 
-This creates `.env` from `.env.example` if absent and builds/starts PostgreSQL, Redis, Mailpit, API, worker and web. Local credentials are development-only. Open:
+This creates `.env` from `.env.example` if absent and builds/starts PostgreSQL, Redis, Mailpit, API, worker, dispatcher and web. Local credentials are development-only. Open:
 
 - Workspace shell: http://127.0.0.1:3000
 - API docs: http://127.0.0.1:8000/docs
 - Health / readiness: http://127.0.0.1:8000/api/v1/health and http://127.0.0.1:8000/api/v1/ready
 - Mailpit inbox: http://127.0.0.1:8025
 
-`docker compose down` stops services and retains database data. `docker compose logs -f api worker` inspects startup. If Docker is unavailable, start Docker Desktop before running the script. Workflow execution and simulated delivery arrive in Phase 4. Simulation mode is mandatory.
+`docker compose down` stops services and retains database data. `docker compose logs -f api worker` inspects startup. If Docker is unavailable, start Docker Desktop before running the script. Workflow delivery stays in simulation mode.
 
 ## Try the Phase 1 workspace
 
@@ -46,8 +46,9 @@ A regeneration produces a new campaign version.
    specific phrases, add a line such as `Ban: guaranteed results; free forever` to workspace brand rules.
 3. Approve a passing snapshot or reject it with a reason. Editing or regenerating the draft supersedes
    approval. Changes to the underlying review policy or referenced claims also require a fresh evaluation.
-4. Select **Authorize simulation launch** to record an authorization. Phase 4 will consume it with
-   the workflow runner.
+4. Select **Launch simulation** to open the run timeline. The local workflow selects up to two
+   synthetic contacts per chosen persona by exact segment name. The Archflow demo already has
+   matching contacts.
 
 With local Ollama configured, you can opt into a subjective rubric. The rubric does not affect
 approval eligibility.
@@ -57,6 +58,22 @@ download a model that supports structured outputs, and set `MODEL_PROVIDER=ollam
 `OLLAMA_MODEL=<installed-model>` in `.env`. Restart the stack. Containers use
 `http://host.docker.internal:11434` by default. Native runs can use `http://127.0.0.1:11434`.
 See [Ollama structured outputs](https://docs.ollama.com/capabilities/structured-outputs).
+
+## Follow a simulation run
+
+The run publishes local landing pages, records simulated ad impressions, waits briefly, then sends
+test email to [Mailpit](http://127.0.0.1:8025/). Open a test signup link from the run or the inbox
+and submit it before the conversion window closes. A qualifying signup records a simulated CRM lead.
+
+Pause blocks the next action and resume uses the saved timer or step. Cancelling skips the remaining
+steps. If Mailpit may have received a message before the worker lost its connection, the run displays
+its stable message ID and waits for your review. Search the local inbox, then confirm whether it was
+delivered. An email verified absent can be retried within the attempt limit.
+
+The default delivery delay is 2 seconds and the conversion window is 45 seconds. Set
+`WORKFLOW_WAIT_SECONDS` or `WORKFLOW_CONVERSION_SECONDS` in `.env` before creating a new run.
+For an end-to-end check against the local stack, run
+`python3 tests/e2e/workflow_smoke.py --restart-worker`.
 
 ## Native development and checks
 
