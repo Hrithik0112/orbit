@@ -8,6 +8,7 @@ from orbit.config import get_settings
 from orbit.readiness import check_dependencies
 from starlette.exceptions import HTTPException
 
+from apps.api.experiments import router as experiments_router
 from apps.api.generation import router as generation_router
 from apps.api.landing import router as landing_router
 from apps.api.review import router as review_router
@@ -89,3 +90,4 @@ app.include_router(generation_router)
 app.include_router(review_router)
 app.include_router(workflow_router)
 app.include_router(landing_router)
+app.include_router(experiments_router)

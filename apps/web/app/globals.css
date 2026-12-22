@@ -73,3 +73,8 @@ dd { margin: 5px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .run-controls { display: flex; flex-wrap: wrap; gap: 8px; }
 .timeline { padding-left: 20px; }
 .timeline li { padding: 6px 0; }
+.campaign-analytics { display: inline-block; margin-left: 14px; }
+.analytics-filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 12px; margin-top: 12px; }
+.funnel-count { display: inline-block; min-width: 3ch; margin-right: 8px; }
+progress { width: min(100px, 45%); height: 9px; accent-color: var(--accent); }
+.funnel-b { accent-color: #416f87; }

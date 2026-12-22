@@ -6,19 +6,19 @@ from sqlalchemy.orm import Session
 from orbit.config import Settings
 from orbit.db.models import (
     Campaign,
-    Contact,
+    ExperimentAssignment,
+    ExperimentRun,
     LaunchRequest,
     RunRecipient,
     WorkflowRun,
     WorkflowStep,
     WorkflowVersion,
 )
+from orbit.experiments.cohort import freeze_cohort
 from orbit.review.policy import canonical_hash
 from orbit.review.service import ReviewBlocked, Snapshot
 from orbit.workflow.graph import local_trial
 from orbit.workflow.state import TERMINAL, event, now, schedule, step_for
-
-AUDIENCE_CAP_PER_PERSONA = 2
 
 
 def make_run(
@@ -52,27 +52,15 @@ def make_run(
         (entry["persona_id"], entry["variant"], entry["channel"]): UUID(entry["asset_version_id"])
         for entry in snapshot.asset_manifest
     }
-    selected: list[tuple[Contact, UUID, str]] = []
-    used: set[UUID] = set()
-    for persona in snapshot.context.personas:
-        matches = db.scalars(
-            select(Contact)
-            .where(
-                Contact.workspace_id == campaign.workspace_id,
-                Contact.synthetic.is_(True),
-                Contact.segment == persona.name,
-                Contact.id.not_in(used),
-            )
-            .order_by(Contact.email, Contact.id)
-            .limit(AUDIENCE_CAP_PER_PERSONA)
-        ).all()
-        for index, contact in enumerate(matches):
-            selected.append((contact, persona.id, "A" if index == 0 else "B"))
-            used.add(contact.id)
-    if not selected:
-        raise ReviewBlocked(
-            "Import synthetic contacts with a segment matching a selected persona name."
+    experiment = freeze_cohort(db, campaign, snapshot, "observed_local")
+    cohort = db.scalars(
+        select(ExperimentAssignment)
+        .where(
+            ExperimentAssignment.workspace_id == campaign.workspace_id,
+            ExperimentAssignment.experiment_id == experiment.id,
         )
+        .order_by(ExperimentAssignment.contact_id)
+    ).all()
 
     graph = local_trial(settings.workflow_wait_seconds, settings.workflow_conversion_seconds)
     encoded = graph.model_dump(mode="json")
@@ -104,12 +92,14 @@ def make_run(
                 status="PENDING",
             )
         )
-    for contact, persona_id, variant in selected:
+    db.add(ExperimentRun(workspace_id=run.workspace_id, experiment_id=experiment.id, run_id=run.id))
+    for assignment in cohort:
+        persona_id, variant = assignment.persona_id, assignment.variant
         db.add(
             RunRecipient(
                 workspace_id=run.workspace_id,
                 run_id=run.id,
-                contact_id=contact.id,
+                contact_id=assignment.contact_id,
                 persona_id=persona_id,
                 variant=variant,
                 landing_published=False,
@@ -120,8 +110,6 @@ def make_run(
         )
     db.flush()
     campaign.status = "ACTIVE"
-    event(
-        db, run, "run.queued", f"Queued a local simulation for {len(selected)} synthetic contacts."
-    )
+    event(db, run, "run.queued", f"Queued a local simulation for {len(cohort)} synthetic contacts.")
     schedule(db, run, step_for(db, run, graph.entry), when=now())
     return run

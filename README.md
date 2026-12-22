@@ -75,6 +75,25 @@ The default delivery delay is 2 seconds and the conversion window is 45 seconds.
 For an end-to-end check against the local stack, run
 `python3 tests/e2e/workflow_smoke.py --restart-worker`.
 
+## Measure and optimize a campaign
+
+Open **Analytics and optimization** from the campaign. **Observed locally** shows events from
+Mailpit and the test form, with separate simulated impression and spend counts. A launch freezes
+the cohort and the attribution window from the campaign plan. The default local workflow can
+enroll up to four test contacts, so it will show insufficient evidence once finalized.
+
+For a complete experiment demo, choose **Simulated** and run the Archflow cohort with the default
+seed and signup probabilities. The simulator completes the declared window using synthetic events.
+The probability settings are assumptions you can change before the first simulation of a snapshot.
+
+Select **Assess optimization** on a full experiment. If the fixed-window result supports a change,
+review and approve the proposed allocation, then apply it to a new version. Evaluate and approve
+that campaign version before launching. Use the same simulation settings on the new version to
+record the before/after insight. The allocation keeps the total budget fixed. Simulation results
+describe this test setup, including its configured probabilities.
+
+Run the full loop against the running Compose stack with `python3 tests/e2e/experiment_smoke.py`.
+
 ## Native development and checks
 
 Prerequisites: Python 3.12+, uv 0.9.18, Node.js 22+, npm. Locks pin dependency resolution. To run the API natively, configure reachable dependency URLs in your environment; Compose services use internal hostnames by default.

@@ -118,3 +118,75 @@ export type RunDetails = WorkflowRun & {
   landing_links: string[];
   uncertain_message_id: string | null;
 };
+
+export type Provenance = "observed_local" | "simulated";
+export type ExperimentRow = {
+  id: string;
+  campaign_version_id: string;
+  provenance: Provenance;
+  starts_at: string;
+  ends_at: string;
+  closed_at: string | null;
+  can_finalize: boolean;
+};
+export type SimulationSettings = {
+  probability_a: number;
+  probability_b: number;
+  seed: number;
+  max_contacts_per_persona: number;
+};
+export type ArmMetrics = {
+  variant: "A" | "B";
+  assigned: number;
+  simulated_impressions: number;
+  emails: number;
+  clicked: number;
+  visited: number;
+  converted: number;
+  conversion_rate: number | null;
+  simulated_spend_cents: number;
+  allocation_cents: number;
+};
+export type ExperimentMetrics = {
+  experiment_id: string;
+  provenance: Provenance;
+  metric: string;
+  hypothesis: string;
+  starts_at: string;
+  ends_at: string;
+  closed: boolean;
+  min_per_arm: number;
+  arms: ArmMetrics[];
+  comparison: {
+    status: string;
+    explanation: string;
+    difference_b_minus_a: number | null;
+    confidence_interval: [number, number] | null;
+    p_value: number | null;
+    winner: "A" | "B" | null;
+  };
+  configuration: SimulationSettings | null;
+};
+export type Allocation = { persona_id: string; segment: string; variant: "A" | "B"; budget_cents: number };
+export type Proposal = {
+  id: string;
+  experiment_id: string;
+  base_version_id: string;
+  applied_version_id: string | null;
+  status: string;
+  evidence: ExperimentMetrics;
+  change: {
+    before: Allocation[];
+    after: Allocation[];
+    reason: string;
+    expected_effect: string;
+    uncertainty: string;
+  };
+  decision_note: string | null;
+};
+export type CampaignInsight = {
+  id: string;
+  proposal_id: string;
+  evidence: { before: ExperimentMetrics; after: ExperimentMetrics };
+  limitations: string;
+};

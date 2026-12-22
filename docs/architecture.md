@@ -72,8 +72,7 @@ The worker invokes the same execution guard before each step.
 An immutable local-trial graph and the exact approved asset revisions are pinned to each run. The
 fixed graph verifies approval, publishes landing variants, records simulated ads, waits, sends
 test emails, and checks for a bounded conversion before optionally writing simulated CRM leads.
-The run selects at most four existing synthetic contacts. These selections are demo routing;
-Phase 5 will add experiment eligibility and assignments.
+The run selects at most four existing synthetic contacts. Phase 5 freezes these selections as experiment assignments for the exact approved revisions.
 
 PostgreSQL owns step state, timers and SMTP attempt records. The dispatcher republishes messages
 until a worker claims work and sweeps expired leases. Celery messages carry only a step ID and
@@ -92,3 +91,35 @@ Run events use workspace-scoped cursor sequences. Local landing links use an ung
 and record deduplicated visits and test signups. A late signup can remain an observed test event
 without changing a finished graph branch. Run, step, action, and recipient IDs provide the
 correlation needed for Phase 5 event normalization and measurement.
+
+
+## Phase 5 experiments and optimization
+
+The first launch of an exact campaign snapshot freezes its observed-local experiment and the
+eligible synthetic contacts, whose segment names must match selected personas. A salted ordering
+balances A/B within each persona. Repeat launches reuse the assignment rows. Legacy runs do not
+receive inferred assignments. The simulator creates a distinct experiment with its own seeded
+cohort, configurable signup probabilities, and a completed synthetic window.
+
+Normalized events link to a workspace, experiment, assignment, and optional workflow run. Only
+correlated events inside the fixed window contribute. Replays and repeated contact outcomes
+deduplicate per event type. Signup rate uses assigned eligible contacts as the denominator.
+Simulated spend is the persona-arm allocation multiplied by the share of enrolled contacts with
+an impression, rounded down to cents. It stays within the campaign budget. Date, variant, and
+audience filters are descriptive and keep the applicable frozen denominator.
+
+The comparison requires a finalized window and at least 20 contacts in each arm. It uses a
+two-sided Fisher exact test at 0.05 and a 95% Newcombe interval for B minus A. A proposal needs
+both tests to support a direction. Method references:
+[Fisher exact test](https://rweb.stat.umn.edu/R/library/stats/html/fisher.test.html) and
+[confidence intervals for independent proportions](https://www.statsmodels.org/stable/generated/statsmodels.stats.proportion.confint_proportions_2indep.html).
+
+An optimization proposal stores its evidence snapshot, uncertainty, and original and proposed
+allocations. It can move up to 10% of each persona’s budget toward the supported arm. Both arms
+must stay within 20–80% of that persona’s budget. Approval binds the proposal contents and the
+measured campaign revisions. Applying it creates a new plan version, copies the approved copy
+into independent asset revisions, and starts a fresh evaluation and approval cycle.
+
+The follow-up stores before/after metrics with matching provenance. Simulated follow-ups use the
+same seed, probabilities, and cohort cap as the simulated baseline. The before/after observation
+is reusable through the workspace insights API. It does not establish a causal effect.

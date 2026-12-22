@@ -41,6 +41,7 @@ jobs:
       - run: docker compose exec -T api alembic check
       - run: python3 tests/e2e/generation_smoke.py
       - run: python3 tests/e2e/workflow_smoke.py --restart-worker
+      - run: python3 tests/e2e/experiment_smoke.py
       - if: always()
         run: docker compose logs --tail 80
       - if: always()
