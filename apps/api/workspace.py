@@ -22,6 +22,7 @@ from orbit.db.models import (
     Workspace,
 )
 from orbit.db.session import get_session
+from orbit.review.state import lock_workspace
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
@@ -170,10 +171,11 @@ def edit_workspace(
     db: Db,
     member: Scope,
 ) -> dict[str, Any]:
-    workspace = db.get(Workspace, member.workspace_id)
-    assert workspace is not None
+    workspace = lock_workspace(db, member.workspace_id)
     workspace.name = payload.name
-    workspace.brand_rules = payload.brand_rules
+    if workspace.brand_rules != payload.brand_rules:
+        workspace.policy_revision += 1
+        workspace.brand_rules = payload.brand_rules
     audit(db, request, member, "workspace.updated", workspace.id)
     db.commit()
     db.refresh(workspace)
@@ -273,6 +275,7 @@ def create_context(
     db: Db,
     member: Scope,
 ) -> dict[str, Any]:
+    lock_workspace(db, member.workspace_id)
     values = context_values(kind, payload, db, member)
     record: ScopedRecord
     if kind == "products":
@@ -301,6 +304,7 @@ def edit_context(
     db: Db,
     member: Scope,
 ) -> dict[str, Any]:
+    lock_workspace(db, member.workspace_id)
     values = context_values(kind, payload, db, member)
     record = scoped_record(db, CONTEXT[kind], member, record_id, lock=True)
     changed = any(getattr(record, key) != value for key, value in values.items())
@@ -317,6 +321,7 @@ def edit_context(
 
 @router.delete("/workspaces/{workspace_id}/context/{kind}/{record_id}", status_code=204)
 def delete_context(kind: Kind, record_id: UUID, request: Request, db: Db, member: Scope) -> None:
+    lock_workspace(db, member.workspace_id)
     record = scoped_record(db, CONTEXT[kind], member, record_id, lock=True)
     if isinstance(record, Product) and db.scalar(
         select(Claim.id)

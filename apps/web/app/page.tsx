@@ -82,6 +82,7 @@ async function WorkspaceContent({ workspace, params }: { workspace: Workspace; p
       <ActionForm action={updateWorkspace.bind(null, workspace.id)} label="Save workspace">
         <label>Name<input name="name" required maxLength={120} defaultValue={workspace.name} /></label>
         <label>Brand rules<textarea name="brand_rules" maxLength={4000} defaultValue={workspace.brand_rules} /></label>
+        <p className="muted">To block phrases during evaluation, add a line like <code>Ban: guaranteed results; free forever</code>.</p>
       </ActionForm>
     </section>
     <div className="columns">

@@ -9,6 +9,7 @@ from orbit.readiness import check_dependencies
 from starlette.exceptions import HTTPException
 
 from apps.api.generation import router as generation_router
+from apps.api.review import router as review_router
 from apps.api.workspace import router as workspace_router
 
 app = FastAPI(title="Orbit API", version="0.1.0")
@@ -83,3 +84,4 @@ async def ready(request: Request) -> JSONResponse:
 
 app.include_router(workspace_router)
 app.include_router(generation_router)
+app.include_router(review_router)

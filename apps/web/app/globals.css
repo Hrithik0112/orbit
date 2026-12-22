@@ -68,3 +68,5 @@ dd { margin: 5px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
   .columns { grid-template-columns: 1fr; gap: 0; }
 }
 .asset-body { white-space: pre-wrap; overflow-wrap: anywhere; }
+.review-result { margin: 14px 0; }
+.review-result ul { max-height: 260px; overflow: auto; }

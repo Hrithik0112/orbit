@@ -9,7 +9,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function api<T>(path: string, options: RequestInit = {}, accessKey?: string): Promise<T> {
+export async function api<T>(path: string, options: RequestInit = {}, accessKey?: string, timeoutMs = 8000): Promise<T> {
   const token = accessKey ?? (await cookies()).get(accessCookie)?.value;
   const headers = new Headers(options.headers);
   if (token) headers.set("Authorization", `Bearer ${token}`);
@@ -17,7 +17,7 @@ export async function api<T>(path: string, options: RequestInit = {}, accessKey?
   let response: Response;
   try {
     response = await fetch(`${base}/api/v1${path}`, {
-      ...options, headers, cache: "no-store", signal: AbortSignal.timeout(8000),
+      ...options, headers, cache: "no-store", signal: AbortSignal.timeout(timeoutMs),
     });
   } catch {
     throw new ApiError(503, "Orbit’s API is unavailable. Check that the local services are running.");
@@ -77,3 +77,26 @@ export type GeneratedVersion = {
   };
   assets: { id: string; persona_id: string; variant: string; channel: string; revision: AssetRevision }[];
 };
+
+export type ReviewState = {
+  snapshot_hash: string;
+  evaluation_current: boolean;
+  approval_current: boolean;
+  evaluation_decided: boolean;
+  rubric_available: boolean;
+  evaluation: {
+    id: string;
+    passed: boolean;
+    snapshot_hash: string;
+    gates: { code: string; passed: boolean; message: string; asset_id: string | null }[];
+    rubric: {
+      model: string;
+      outcome: string;
+      scores: { relevance: number; brand_alignment: number; clarity: number;
+        cta_quality: number; groundedness: number; explanation: string } | null;
+    } | null;
+  } | null;
+  decision: { id: string; verdict: string; status: string; reason: string; snapshot_hash: string } | null;
+};
+
+export type LaunchAuthorization = { id: string; status: "AUTHORIZED"; simulation_mode: true };

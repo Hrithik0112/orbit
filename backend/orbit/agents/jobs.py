@@ -26,6 +26,7 @@ from orbit.db.models import (
 from orbit.db.session import engine_for
 from orbit.llm.gateway import Gateway, ModelFailure, Usage
 from orbit.llm.provider import FixtureProvider
+from orbit.review.policy import NEUTRAL_COPY
 
 log = logging.getLogger(__name__)
 ACTIVE = {"QUEUED", "RUNNING"}
@@ -200,13 +201,17 @@ def execute_generation(job_id: UUID, workspace_id: UUID) -> None:
             track(job, "RUNNING", "creating_assets")
             db.commit()
 
-        prompt = "creator-v1"
+        prompt = "creator-v2"
         usage = Usage()
         batch = asyncio.run(
             gateway.generate(
                 AssetBatch,
                 prompt_version=prompt,
-                context={"context": inputs, "plan": plan.model_dump(mode="json")},
+                context={
+                    "context": inputs,
+                    "plan": plan.model_dump(mode="json"),
+                    "neutral_copy": sorted(NEUTRAL_COPY),
+                },
                 validate=lambda output: validate_assets(output, ctx),
                 usage=usage,
             )

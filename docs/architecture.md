@@ -45,5 +45,24 @@ job is requested. Automatic delivery recovery and a transactional outbox are Pha
 
 Asset edits require the current revision and create a new hash and revision. Initial checks cover
 budget, expected audience and channel coverage, claim reference scope and revision, plain text,
-local CTA, and ad length. They do not establish factual accuracy of arbitrary model prose. Formal
-evaluation and approval arrive in Phase 3.
+local CTA, and ad length. They do not establish factual accuracy of arbitrary model prose. Phase 3 runs a separate evaluation and approval flow.
+
+
+## Phase 3 evaluation and authorization
+
+An evaluation stores the policy version, campaign plan hash, exact asset revision IDs and hashes,
+hard gate results, and optional rubric scores. The snapshot hash also covers current workspace
+policy and the source revisions. Approvals reference a single evaluation. Editing an asset or
+queuing regeneration supersedes the existing approval. Failed or stale evaluations cannot be
+approved. Claim changes and policy changes also make a previous snapshot stale when rechecked.
+
+The rule engine accepts neutral invitation copy and exact quotations from active, cited claims.
+The plain-text boundary is intentionally conservative. It does not try to infer whether a new
+paraphrase is factually supported. Reviewers can add explicit `Ban:` lines to brand rules.
+The optional Ollama rubric is subjective, runs only after hard gates pass, and cannot authorize
+an action. The local review UI shows the hard gate results independently.
+
+The launch API acquires the workspace and campaign locks, rebuilds the snapshot, reruns the hard
+gates, verifies the active approval, and stores an idempotent simulation authorization. It leaves
+the campaign approved. Phase 4 owns dispatch and must invoke the same execution guard before an
+authorized action. Phase 3 performs no channel actions.
