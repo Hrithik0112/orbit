@@ -1,0 +1,117 @@
+"use server";
+
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { revalidatePath } from "next/cache";
+import { accessCookie, api, ApiError, type Campaign, type ImportReport, type Workspace } from "./api-client";
+
+export type FormState = { error?: string; message?: string; key?: string; report?: ImportReport };
+
+const field = (form: FormData, name: string) => String(form.get(name) ?? "");
+const json = (method: string, payload: object): RequestInit => ({ method, body: JSON.stringify(payload) });
+
+function failure(error: unknown): FormState {
+  if (error instanceof ApiError) return { error: error.message };
+  throw error;
+}
+
+async function saveKey(key: string) {
+  (await cookies()).set(accessCookie, key, { httpOnly: true, sameSite: "strict", path: "/" });
+}
+
+export async function createWorkspace(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    const demo = form.get("demo") === "on";
+    const result = await api<{ workspace: Workspace; access_key: string }>("/workspaces", json("POST", {
+      name: demo ? "Archflow demo" : field(form, "name"),
+      owner_name: field(form, "owner_name"), demo,
+    }));
+    return { key: result.access_key };
+  } catch (error) { return failure(error); }
+}
+
+export async function openWorkspace(_: FormState, form: FormData): Promise<FormState> {
+  try {
+    const key = field(form, "access_key").trim();
+    await api("/workspaces/current", {}, key);
+    await saveKey(key);
+  } catch (error) { return failure(error); }
+  redirect("/");
+}
+
+export async function continueToWorkspace(form: FormData) {
+  const key = field(form, "access_key");
+  await api("/workspaces/current", {}, key);
+  await saveKey(key);
+  redirect("/");
+}
+
+export async function signOut() {
+  (await cookies()).delete(accessCookie);
+  redirect("/");
+}
+
+export async function updateWorkspace(id: string, _: FormState, form: FormData): Promise<FormState> {
+  try {
+    await api(`/workspaces/${id}`, json("PATCH", {
+      name: field(form, "name"), brand_rules: field(form, "brand_rules"),
+    }));
+    revalidatePath("/");
+    return { message: "Workspace saved." };
+  } catch (error) { return failure(error); }
+}
+
+type ContextKind = "products" | "personas" | "claims";
+export async function saveContext(
+  workspace: string, kind: ContextKind, id: string | null, _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    const payload = kind === "claims"
+      ? { product_id: field(form, "product_id"), statement: field(form, "statement"),
+          source: field(form, "source"), active: form.get("active") === "on" }
+      : { name: field(form, "name"), description: field(form, "description") };
+    await api(`/workspaces/${workspace}/context/${kind}${id ? `/${id}` : ""}`,
+      json(id ? "PATCH" : "POST", payload));
+    revalidatePath("/");
+    return { message: id ? "Changes saved." : "Record added." };
+  } catch (error) { return failure(error); }
+}
+
+export async function removeContext(
+  workspace: string, kind: ContextKind, id: string,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/context/${kind}/${id}`, { method: "DELETE" });
+    revalidatePath("/");
+    return { message: "Record removed." };
+  } catch (error) { return failure(error); }
+}
+
+export async function importContacts(workspace: string, _: FormState, form: FormData): Promise<FormState> {
+  try {
+    const file = form.get("file");
+    if (!(file instanceof File) || file.size === 0 || file.size > 256_000) {
+      return { error: "Choose a CSV file smaller than 256 KB." };
+    }
+    const report = await api<ImportReport>(`/workspaces/${workspace}/contacts/import`,
+      json("POST", { csv: await file.text() }));
+    revalidatePath("/");
+    return { report };
+  } catch (error) { return failure(error); }
+}
+
+export async function createCampaign(workspace: string, _: FormState, form: FormData): Promise<FormState> {
+  let campaign: Campaign;
+  try {
+    const budget = field(form, "budget");
+    if (!/^\d+(?:\.\d{1,2})?$/.test(budget) && budget !== "") {
+      return { error: "Enter a nonnegative budget with up to two decimal places." };
+    }
+    campaign = await api<Campaign>(`/workspaces/${workspace}/campaigns`, json("POST", {
+      name: field(form, "name"), objective: field(form, "objective"),
+      budget_cents: Math.round(Number(budget) * 100),
+    }));
+  } catch (error) { return failure(error); }
+  revalidatePath("/campaigns");
+  redirect(`/campaigns/${campaign.id}`);
+}

@@ -1,29 +1,150 @@
-import Link from "next/link";
+import { cookies } from "next/headers";
+import { createWorkspace, importContacts, openWorkspace, removeContext, saveContext, updateWorkspace } from "./actions";
+import { accessCookie, api, ApiError, offsetOf, type Claim, type Contact, type ContextRecord, type Page, type Workspace } from "./api-client";
+import { ActionForm } from "./form";
+import { Nav, Pager } from "./nav";
 
-export const dynamic = "force-dynamic";
+type Params = Record<string, string | string[] | undefined>;
 
-async function serviceStatus(): Promise<boolean> {
-  try {
-    const response = await fetch(`${process.env.API_BASE_URL ?? "http://127.0.0.1:8000"}/api/v1/ready`, {
-      cache: "no-store", signal: AbortSignal.timeout(5000),
-    });
-    return response.ok;
-  } catch { return false; }
+function ContextFields({ record }: { record?: ContextRecord }) {
+  return <>
+    <label>Name<input name="name" required maxLength={120} defaultValue={record?.name} /></label>
+    <label>Description<textarea name="description" required maxLength={4000} defaultValue={record?.description} /></label>
+  </>;
 }
 
-export default async function Home() {
-  const ready = await serviceStatus();
+function ClaimFields({ products, record }: { products: ContextRecord[]; record?: Claim }) {
+  return <>
+    <label>Product<select name="product_id" required defaultValue={record?.product_id ?? ""}>
+      <option value="" disabled>Select a product</option>
+      {products.map(product => <option key={product.id} value={product.id}>{product.name}</option>)}
+    </select></label>
+    <label>Approved statement<textarea name="statement" required maxLength={4000} defaultValue={record?.statement} /></label>
+    <label>Source<input name="source" required maxLength={120} defaultValue={record?.source} /></label>
+    <label className="check"><input type="checkbox" name="active" defaultChecked={record?.active ?? true} /> Active claim</label>
+  </>;
+}
+
+function Setup() {
   return <main>
-    <header><Link className="logo" href="/">◌ orbit</Link><span className="badge">LOCAL WORKSPACE · SIMULATION</span></header>
-    <section className="intro"><p className="eyebrow">YOUR CAMPAIGN CONTROL ROOM</p>
-      <h1>A clear path from<br/>brief to better outcomes.</h1>
-      <p className="description">Plan with context. Review every claim. Run with confidence.<br/>Your local campaign workspace starts here.</p>
-    </section>
-    <section className="grid" aria-label="Project foundation">
-      <article><p className="eyebrow">01 / FOUNDATION</p><h2>Local by design</h2><p>PostgreSQL, Redis, a durable worker entry point and Mailpit. No paid provider required.</p><span className={ready ? "status good" : "status"}>{ready ? "● Services ready" : "○ Services unavailable"}</span></article>
-      <article><p className="eyebrow">02 / MODEL PROVIDER</p><h2>Fixtures first</h2><p>Deterministic, validated model fixtures establish the baseline before local model integration.</p><span className="status">Phase 0 scaffold</span></article>
-      <article><p className="eyebrow">03 / NEXT MILESTONE</p><h2>Business context</h2><p>Workspace access, approved claims, personas and synthetic contacts arrive in Phase 1.</p><span className="status">Planned</span></article>
-    </section>
-    <footer>Orbit / Local-first marketing orchestration<span>Simulation only · No campaign execution yet</span></footer>
+    <Nav />
+    <div className="intro">
+      <h1>Campaign workspace</h1>
+      <p>Add your products, approved claims, and personas, or start with the Archflow demo.</p>
+    </div>
+    <div className="columns">
+      <section className="panel">
+        <h2>Create a workspace</h2>
+        <ActionForm action={createWorkspace} label="Create workspace">
+          <label>Your name<input name="owner_name" required maxLength={120} autoComplete="name" /></label>
+          <label>Workspace name<input name="name" maxLength={120} defaultValue="My workspace" /></label>
+          <label className="check"><input type="checkbox" name="demo" /> Use the Archflow demo with 200 synthetic contacts</label>
+        </ActionForm>
+      </section>
+      <section className="panel">
+        <h2>Open a workspace</h2>
+        <ActionForm action={openWorkspace} label="Open workspace">
+          <label>Workspace access key<input name="access_key" type="password" autoComplete="current-password" required /></label>
+        </ActionForm>
+      </section>
+    </div>
   </main>;
+}
+
+async function WorkspaceContent({ workspace, params }: { workspace: Workspace; params: Params }) {
+  const base = `/workspaces/${workspace.id}`;
+  const kinds = ["products", "personas"] as const;
+  const [products, personas, claims, contacts] = await Promise.all([
+    api<Page<ContextRecord>>(`${base}/context/products?offset=${offsetOf(params.products)}`),
+    api<Page<ContextRecord>>(`${base}/context/personas?offset=${offsetOf(params.personas)}`),
+    api<Page<Claim>>(`${base}/context/claims?offset=${offsetOf(params.claims)}`),
+    api<Page<Contact>>(`${base}/contacts?offset=${offsetOf(params.contacts)}`),
+  ]);
+  const productPages = await Promise.all(Array.from({ length: Math.ceil(products.total / 100) },
+    (_, index) => api<Page<ContextRecord>>(`${base}/context/products?limit=100&offset=${index * 100}`),
+  ));
+  const productOptions = productPages.flatMap(page => page.items);
+  const collections = { products, personas };
+  const pageHref = (kind: string, offset: number) => {
+    const query = new URLSearchParams();
+    for (const [key, value] of Object.entries(params)) {
+      if (typeof value === "string") query.set(key, value);
+    }
+    query.set(kind, String(offset));
+    return `/?${query}#${kind}`;
+  };
+
+  return <main>
+    <Nav signedIn />
+    <div className="intro"><h1>{workspace.name}</h1><p>Business context for your campaign drafts.</p></div>
+    <section className="panel">
+      <h2>Workspace settings</h2>
+      <ActionForm action={updateWorkspace.bind(null, workspace.id)} label="Save workspace">
+        <label>Name<input name="name" required maxLength={120} defaultValue={workspace.name} /></label>
+        <label>Brand rules<textarea name="brand_rules" maxLength={4000} defaultValue={workspace.brand_rules} /></label>
+      </ActionForm>
+    </section>
+    <div className="columns">
+      {kinds.map(kind => <section className="panel" key={kind} id={kind}>
+        <h2>{kind === "products" ? "Products" : "Personas"}</h2>
+        {collections[kind].total === 0 && <p className="muted">No {kind} yet.</p>}
+        {collections[kind].items.map(record => <details key={record.id}>
+          <summary>{record.name}</summary>
+          <ActionForm action={saveContext.bind(null, workspace.id, kind, record.id)} label="Save changes">
+            <ContextFields record={record} />
+          </ActionForm>
+          <ActionForm action={removeContext.bind(null, workspace.id, kind, record.id)}
+            label="Delete record" confirm={`Delete “${record.name}”?`} />
+        </details>)}
+        <Pager offset={offsetOf(params[kind])} total={collections[kind].total} href={offset => pageHref(kind, offset)} />
+        <details><summary>Add {kind === "products" ? "a product" : "a persona"}</summary>
+          <ActionForm action={saveContext.bind(null, workspace.id, kind, null)} label="Add record"><ContextFields /></ActionForm>
+        </details>
+      </section>)}
+    </div>
+    <section className="panel" id="claims">
+      <h2>Approved claims</h2>
+      {claims.total === 0 && <p className="muted">No approved claims yet.</p>}
+      {claims.items.map(record => <details key={record.id}>
+        <summary>{record.statement} <span className="muted">· v{record.revision} · {record.active ? "Active" : "Inactive"}</span></summary>
+        <ActionForm action={saveContext.bind(null, workspace.id, "claims", record.id)} label="Save claim">
+          <ClaimFields products={productOptions} record={record} />
+        </ActionForm>
+        <ActionForm action={removeContext.bind(null, workspace.id, "claims", record.id)}
+          label="Delete claim" confirm="Delete this approved claim?" />
+      </details>)}
+      <Pager offset={offsetOf(params.claims)} total={claims.total} href={offset => pageHref("claims", offset)} />
+      {productOptions.length ? <details><summary>Add a claim</summary>
+        <ActionForm action={saveContext.bind(null, workspace.id, "claims", null)} label="Add claim">
+          <ClaimFields products={productOptions} />
+        </ActionForm>
+      </details> : <p>Add a product to attach a claim.</p>}
+    </section>
+    <section className="panel" id="contacts">
+      <h2>Synthetic contacts</h2>
+      <ActionForm action={importContacts.bind(null, workspace.id)} label="Import CSV">
+        <label>CSV file<input type="file" name="file" accept=".csv,text/csv" required /></label>
+        <p className="muted">Use the columns <code>name,email,segment</code> and reserved addresses such as <code>lee@example.test</code>.</p>
+      </ActionForm>
+      {contacts.items.length > 0 && <div className="table-scroll"><table>
+        <thead><tr><th scope="col">Name</th><th scope="col">Email</th><th scope="col">Segment</th></tr></thead>
+        <tbody>{contacts.items.map(contact => <tr key={contact.id}>
+          <td>{contact.name}</td><td>{contact.email}</td><td>{contact.segment}</td>
+        </tr>)}</tbody>
+      </table></div>}
+      <Pager offset={offsetOf(params.contacts)} total={contacts.total} href={offset => pageHref("contacts", offset)} />
+    </section>
+  </main>;
+}
+
+export default async function Home({ searchParams }: { searchParams: Promise<Params> }) {
+  if (!(await cookies()).has(accessCookie)) return <Setup />;
+  try {
+    const workspace = await api<Workspace>("/workspaces/current");
+    return await WorkspaceContent({ workspace, params: await searchParams });
+  } catch (error) {
+    if (!(error instanceof ApiError)) throw error;
+    if (error.status === 401) return <Setup />;
+    return <main><Nav signedIn /><p className="error" role="alert">{error.message}</p></main>;
+  }
 }
