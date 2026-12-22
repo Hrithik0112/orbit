@@ -99,4 +99,22 @@ export type ReviewState = {
   decision: { id: string; verdict: string; status: string; reason: string; snapshot_hash: string } | null;
 };
 
-export type LaunchAuthorization = { id: string; status: "AUTHORIZED"; simulation_mode: true };
+export type LaunchAuthorization = { id: string; run_id: string; status: "AUTHORIZED"; simulation_mode: true };
+
+export type WorkflowRun = {
+  id: string;
+  campaign_id: string;
+  launch_id: string;
+  status: string;
+  created_at: string;
+  error: string | null;
+};
+
+export type RunDetails = WorkflowRun & {
+  template: string;
+  steps: { node_key: string; status: string; due_at: string | null; error: string | null }[];
+  events: { sequence: number; kind: string; step_key: string | null; detail: string; created_at: string }[];
+  event_cursor: number;
+  landing_links: string[];
+  uncertain_message_id: string | null;
+};

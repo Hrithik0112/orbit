@@ -138,7 +138,14 @@ def generate(
         expire(db, campaign, previous)
         if previous.status in ACTIVE:
             return job_response(previous)
-    if campaign.status not in {"DRAFT", "REVIEW_READY", "APPROVED"}:
+    if campaign.status not in {
+        "DRAFT",
+        "REVIEW_READY",
+        "APPROVED",
+        "COMPLETED",
+        "CANCELLED",
+        "FAILED",
+    }:
         raise HTTPException(409, "This campaign cannot generate a new draft in its current state.")
 
     product = scoped_record(db, Product, member, payload.product_id)
@@ -398,7 +405,7 @@ def edit_asset(
     db.refresh(asset, with_for_update=True)
     latest = last_version(db, campaign)
     if (
-        campaign.status not in {"REVIEW_READY", "APPROVED"}
+        campaign.status not in {"REVIEW_READY", "APPROVED", "COMPLETED", "CANCELLED", "FAILED"}
         or latest is None
         or latest.id != version.id
     ):

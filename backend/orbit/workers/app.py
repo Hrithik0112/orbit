@@ -4,6 +4,7 @@ from celery import Celery
 
 from orbit.agents.jobs import execute_generation
 from orbit.config import get_settings
+from orbit.workflow.engine import execute_step
 
 settings = get_settings()
 celery_app = Celery("orbit", broker=settings.redis_url)
@@ -42,3 +43,17 @@ def publish_generation(job_id: UUID, workspace_id: UUID) -> None:
         retry=False,
         expires=120,
     )
+
+
+@celery_app.task(  # type: ignore[untyped-decorator]
+    name="orbit.workflow_step",
+    acks_late=True,
+    reject_on_worker_lost=True,
+    time_limit=35,
+)
+def workflow_step(step_id: str) -> None:
+    execute_step(UUID(step_id))
+
+
+def publish_workflow_step(step_id: UUID) -> None:
+    celery_app.send_task("orbit.workflow_step", args=[str(step_id)], retry=False)

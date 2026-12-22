@@ -168,11 +168,36 @@ export async function decideCampaign(
 }
 
 export async function authorizeLaunch(workspace: string, campaign: string, approval: string): Promise<FormState> {
+  let runId: string;
   try {
     const result = await api<LaunchAuthorization>(`/workspaces/${workspace}/campaigns/${campaign}/launch`, {
       ...json("POST", { approval_id: approval }),
-      headers: { "Idempotency-Key": `review-${approval}` },
+      headers: { "Idempotency-Key": `run-${approval}` },
     });
-    return { message: `Simulation launch authorized. Reference ${result.id}. Campaign execution arrives in Phase 4.` };
+    runId = result.run_id;
+  } catch (error) { return failure(error); }
+  revalidatePath(`/campaigns/${campaign}`);
+  redirect(`/runs/${runId}`);
+}
+
+export async function controlRun(
+  workspace: string, run: string, operation: "pause" | "resume" | "cancel",
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/runs/${run}/${operation}`, { method: "POST" });
+    revalidatePath(`/runs/${run}`);
+    return {};
+  } catch (error) { return failure(error); }
+}
+
+export async function reconcileEmail(
+  workspace: string, run: string, _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/runs/${run}/reconcile/email`, json("POST", {
+      outcome: field(form, "outcome"), note: field(form, "note"),
+    }));
+    revalidatePath(`/runs/${run}`);
+    return {};
   } catch (error) { return failure(error); }
 }

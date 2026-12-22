@@ -8,7 +8,7 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | 1: context / UX | Implemented and verified locally | Workspace isolation, draft creation and safe contact import |
 | 2: AI creation | Fixture flow verified locally | Typed plans, 12 assets, progress, and immutable revisions |
 | 3: approval | Verified with fixtures | Exact snapshot approval and stale approval blocking |
-| 4: execution | Not started | Durable local actions and crash recovery |
+| 4: execution | Verified locally | Durable local actions and crash recovery |
 | 5: experiments | Not started | Provenance-aware metrics and guarded optimization |
 | 6: hardening | Not started | Reproducible complete MVP demo |
 | 7–8: enhancements | Deferred | Follow P0 completion |
@@ -51,3 +51,17 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
   invalidation, and the review page over HTTP.
 - The launch endpoint records authorization. Durable dispatch is Phase 4. Live Ollama scoring
   and interactive browser verification remain pending.
+
+
+## Phase 4 verification
+
+- Backend lint/type checks, the production frontend build, and 34 backend tests pass. They cover
+  losing a broker notification, retry timing, duplicate delivery, SMTP lease expiry and
+  reconciliation, pause/resume, revoked approval, and condition timeouts.
+- Docker Compose applied the workflow migration and Alembic found no schema drift. A live test
+  confirmed four messages were stored in Mailpit, stopped the worker while the run was waiting
+  for a conversion, submitted the local form twice, then restarted the worker. The same run
+  completed with one test conversion, one simulated CRM lead, and four messages in the inbox.
+  The run page and the Next.js SSE proxy were verified over HTTP.
+- The fixed demo template selects up to four contacts. Sticky experiment assignment, attribution,
+  engagement analysis, and optimization are part of Phase 5.

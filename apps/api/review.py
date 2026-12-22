@@ -24,6 +24,7 @@ from orbit.review.service import (
     read_snapshot,
 )
 from orbit.review.state import lock_workspace, supersede
+from orbit.workflow.service import make_run
 from pydantic import BaseModel, ConfigDict, Field, StringConstraints
 from sqlalchemy import select
 
@@ -121,6 +122,7 @@ class ReviewResult(BaseModel):
 
 class LaunchResult(BaseModel):
     id: UUID
+    run_id: UUID
     approval_id: UUID
     snapshot_hash: str
     status: Literal["AUTHORIZED"] = "AUTHORIZED"
@@ -135,7 +137,7 @@ def review_snapshot(db: Db, workspace: Workspace, campaign: Campaign) -> Snapsho
 
 
 def require_review_state(campaign: Campaign) -> None:
-    if campaign.status not in {"REVIEW_READY", "APPROVED"}:
+    if campaign.status not in {"REVIEW_READY", "APPROVED", "CANCELLED", "COMPLETED", "FAILED"}:
         raise HTTPException(
             409, "Wait for the current generation job before reviewing the campaign."
         )
@@ -184,7 +186,8 @@ def review(campaign_id: UUID, db: Db, member: Scope) -> ReviewResult:
         approval_current=(
             decision is not None
             and decision.status == "APPROVED"
-            and campaign.status in {"APPROVED", "ACTIVE"}
+            and campaign.status
+            in {"APPROVED", "ACTIVE", "PAUSED", "CANCELLED", "COMPLETED", "FAILED"}
             and decision.snapshot_hash == snapshot.snapshot_hash
             and snapshot.passed
         ),
@@ -459,7 +462,15 @@ def launch(
         db.add(launch)
         db.flush()
         audit(db, request, member, "launch.authorized", launch.id, snapshot.version.number)
-        db.commit()
-    return LaunchResult(
-        id=launch.id, approval_id=launch.approval_id, snapshot_hash=launch.snapshot_hash
+    try:
+        run = make_run(db, campaign, launch, snapshot, get_settings())
+    except ReviewBlocked as exc:
+        raise HTTPException(409, str(exc)) from exc
+    response = LaunchResult(
+        id=launch.id,
+        run_id=run.id,
+        approval_id=launch.approval_id,
+        snapshot_hash=launch.snapshot_hash,
     )
+    db.commit()
+    return response

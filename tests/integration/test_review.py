@@ -84,6 +84,9 @@ def test_snapshot_approval_launch_approval_invalidation_and_reapproval(client, d
     assert first.status_code == 202
     assert first.json() == launch(client, campaign, headers, approval["id"]).json()
     assert first.json()["status"] == "AUTHORIZED"
+    run = first.json()["run_id"]
+    assert client.get(f"{path}/runs/{run}", headers=headers).json()["status"] == "QUEUED"
+    assert client.post(f"{path}/runs/{run}/cancel", headers=headers).status_code == 200
 
     asset = version["assets"][0]
     assert revise(client, path, headers, asset, headline="Start a trial").status_code == 200

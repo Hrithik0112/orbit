@@ -63,6 +63,32 @@ The optional Ollama rubric is subjective, runs only after hard gates pass, and c
 an action. The local review UI shows the hard gate results independently.
 
 The launch API acquires the workspace and campaign locks, rebuilds the snapshot, reruns the hard
-gates, verifies the active approval, and stores an idempotent simulation authorization. It leaves
-the campaign approved. Phase 4 owns dispatch and must invoke the same execution guard before an
-authorized action. Phase 3 performs no channel actions.
+gates, verifies the active approval, and stores an idempotent simulation authorization. Phase 4 now creates a workflow run and the initial outbox record in the same transaction.
+The worker invokes the same execution guard before each step.
+
+
+## Phase 4 durable workflow
+
+An immutable local-trial graph and the exact approved asset revisions are pinned to each run. The
+fixed graph verifies approval, publishes landing variants, records simulated ads, waits, sends
+test emails, and checks for a bounded conversion before optionally writing simulated CRM leads.
+The run selects at most four existing synthetic contacts. These selections are demo routing;
+Phase 5 will add experiment eligibility and assignments.
+
+PostgreSQL owns step state, timers and SMTP attempt records. The dispatcher republishes messages
+until a worker claims work and sweeps expired leases. Celery messages carry only a step ID and
+can be delivered more than once. The local landing, ad, and CRM effects commit with their unique
+action records, so repeating a broker delivery cannot duplicate them. Pausing disarms pending
+signals and preserves deadlines. An in-flight SMTP attempt can still finish after pause or cancel.
+
+SMTP starts with a persisted send intent and stable Message-ID. Connection failures before a send
+and explicit transient SMTP replies can retry with bounded backoff. An interrupted send or an
+expired in-flight lease is marked uncertain. An operator checks Mailpit and records the outcome
+before processing continues. Mailpit receives reserved synthetic addresses through the Compose
+service on port 1025. Compose leaves SMTP relay and forwarding unconfigured. See the
+[Mailpit SMTP relay documentation](https://mailpit.axllent.org/docs/configuration/smtp-relay/).
+
+Run events use workspace-scoped cursor sequences. Local landing links use an unguessable token
+and record deduplicated visits and test signups. A late signup can remain an observed test event
+without changing a finished graph branch. Run, step, action, and recipient IDs provide the
+correlation needed for Phase 5 event normalization and measurement.

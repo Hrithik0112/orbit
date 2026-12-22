@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { notFound, redirect } from "next/navigation";
 import { api, ApiError, type Campaign, type ContextRecord, type GeneratedVersion,
-  type GenerationJob, type Page, type ReviewState, type Workspace } from "../../api-client";
+  type GenerationJob, type Page, type ReviewState, type WorkflowRun, type Workspace } from "../../api-client";
 import { Nav } from "../../nav";
 import { GenerationControls } from "./generation-controls";
 import { Review } from "./review";
@@ -14,14 +14,15 @@ async function loadCampaign(id: string) {
   const root = `/workspaces/${workspace.id}`;
   const path = `${root}/campaigns/${id}`;
   const campaign = await api<Campaign>(path);
-  const [job, versions, products, personas] = await Promise.all([
+  const [job, versions, products, personas, runs] = await Promise.all([
     api<GenerationJob | null>(`${path}/generation`),
     api<GeneratedVersion[]>(`${path}/versions`),
     api<Page<ContextRecord>>(`${root}/context/products?limit=100`),
     api<Page<ContextRecord>>(`${root}/context/personas?limit=100`),
+    api<WorkflowRun[]>(`${path}/runs`),
   ]);
   const review = versions.length > 0 ? await api<ReviewState>(`${path}/review`) : null;
-  return { workspace, campaign, job, versions, products, personas, review };
+  return { workspace, campaign, job, versions, products, personas, review, runs };
 }
 
 export default async function CampaignDetail({ params, searchParams }: {
@@ -39,9 +40,10 @@ export default async function CampaignDetail({ params, searchParams }: {
     if (error.status === 404) notFound();
     return <main><Nav signedIn /><p className="error" role="alert">{error.message}</p></main>;
   }
-  const { campaign, workspace, versions, job, products, personas, review } = detail;
+  const { campaign, workspace, versions, job, products, personas, review, runs } = detail;
   const requested = Number((await searchParams).version);
   const selected = versions.find(version => version.number === requested) ?? versions[0];
+  const activeRun = ["ACTIVE", "PAUSED"].includes(campaign.status);
   const current = selected && selected.id === versions[0].id;
   const displayStatus = campaign.status === "APPROVED" && !review?.approval_current
     ? "REVIEW NEEDED" : campaign.status.replaceAll("_", " ");
@@ -54,11 +56,18 @@ export default async function CampaignDetail({ params, searchParams }: {
       <dl><dt>Objective</dt><dd>{campaign.objective}</dd>
         <dt>Simulated budget</dt><dd>{dollars.format(campaign.budget_cents / 100)}</dd></dl>
     </section>
-    <GenerationControls workspace={workspace.id} campaign={id} initial={job} hasVersion={Boolean(selected)}
+    {runs.length > 0 && <section className="panel">
+      <h2>Simulation runs</h2>
+      <ul className="campaign-list">{runs.map(run => <li key={run.id}>
+        <Link href={`/runs/${run.id}`}>Run {run.id.slice(0, 8)}</Link>
+        <span className="badge">{run.status.replaceAll("_", " ")}</span>
+      </li>)}</ul>
+    </section>}
+    <GenerationControls workspace={workspace.id} campaign={id} initial={job} hasVersion={Boolean(selected)} activeRun={activeRun}
       products={products.items} personas={personas.items} />
     {selected && current && review && <ApprovalPanel workspace={workspace.id} campaign={id}
-      version={selected} review={review} busy={campaign.status === "GENERATING"} />}
+      version={selected} review={review} busy={campaign.status === "GENERATING" || activeRun} />}
     {selected && <Review campaign={id} workspace={workspace.id} versions={versions} selected={selected}
-      editable={current && ["REVIEW_READY", "APPROVED"].includes(campaign.status)} />}
+      editable={current && ["REVIEW_READY", "APPROVED", "COMPLETED", "CANCELLED", "FAILED"].includes(campaign.status)} />}
   </main>;
 }
