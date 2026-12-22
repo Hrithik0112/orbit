@@ -3,7 +3,7 @@
 import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
-import { accessCookie, api, ApiError, type Campaign, type GenerationJob, type ImportReport, type Workspace } from "./api-client";
+import { accessCookie, api, ApiError, type Campaign, type LaunchAuthorization, type GenerationJob, type ImportReport, type Workspace } from "./api-client";
 
 export type FormState = { error?: string; message?: string; key?: string; report?: ImportReport; job?: GenerationJob };
 
@@ -140,5 +140,39 @@ export async function updateAsset(
     }));
     revalidatePath(`/campaigns/${campaign}`);
     return { message: "Asset revision saved." };
+  } catch (error) { return failure(error); }
+}
+
+export async function evaluateCampaign(
+  workspace: string, campaign: string, version: string, _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    const rubric = form.get("include_rubric") === "on";
+    await api(`/workspaces/${workspace}/campaigns/${campaign}/evaluate`,
+      json("POST", { campaign_version_id: version, include_rubric: rubric }), undefined, rubric ? 30000 : 8000);
+    revalidatePath(`/campaigns/${campaign}`);
+    return { message: "Evaluation saved." };
+  } catch (error) { return failure(error); }
+}
+
+export async function decideCampaign(
+  workspace: string, campaign: string, evaluation: string, verdict: "APPROVED" | "REJECTED",
+  _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    await api(`/workspaces/${workspace}/campaigns/${campaign}/approvals`,
+      json("POST", { evaluation_id: evaluation, verdict, reason: field(form, "reason") }));
+    revalidatePath(`/campaigns/${campaign}`);
+    return { message: verdict === "APPROVED" ? "Snapshot approved." : "Draft rejected." };
+  } catch (error) { return failure(error); }
+}
+
+export async function authorizeLaunch(workspace: string, campaign: string, approval: string): Promise<FormState> {
+  try {
+    const result = await api<LaunchAuthorization>(`/workspaces/${workspace}/campaigns/${campaign}/launch`, {
+      ...json("POST", { approval_id: approval }),
+      headers: { "Idempotency-Key": `review-${approval}` },
+    });
+    return { message: `Simulation launch authorized. Reference ${result.id}. Campaign execution arrives in Phase 4.` };
   } catch (error) { return failure(error); }
 }

@@ -22,6 +22,7 @@ class Workspace(Record, Base):
     __tablename__ = "workspaces"
     name: Mapped[str]
     brand_rules: Mapped[str]
+    policy_revision: Mapped[int] = mapped_column(server_default="1")
 
 
 class LocalUser(Record, Base):
@@ -154,3 +155,43 @@ class AgentRun(ScopedRecord, Base):
     input_tokens: Mapped[int | None]
     output_tokens: Mapped[int | None]
     outcome: Mapped[str]
+
+
+class Evaluation(ScopedRecord, Base):
+    __tablename__ = "evaluations"
+    campaign_version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("campaign_versions.id"), index=True
+    )
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("local_users.id"))
+    trace_id: Mapped[str]
+    policy_version: Mapped[str]
+    plan_hash: Mapped[str]
+    snapshot_hash: Mapped[str] = mapped_column(index=True)
+    asset_manifest: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    passed: Mapped[bool]
+    gates: Mapped[list[dict[str, Any]]] = mapped_column(JSON)
+    rubric: Mapped[dict[str, Any] | None] = mapped_column(JSON)
+
+
+class Approval(ScopedRecord, Base):
+    __tablename__ = "approvals"
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    evaluation_id: Mapped[UUID] = mapped_column(ForeignKey("evaluations.id"), unique=True)
+    reviewer_id: Mapped[UUID] = mapped_column(ForeignKey("local_users.id"))
+    trace_id: Mapped[str]
+    snapshot_hash: Mapped[str]
+    verdict: Mapped[str]
+    status: Mapped[str]
+    reason: Mapped[str]
+    superseded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class LaunchRequest(ScopedRecord, Base):
+    __tablename__ = "launch_requests"
+    __table_args__ = (UniqueConstraint("campaign_id", "idempotency_key"),)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    approval_id: Mapped[UUID] = mapped_column(ForeignKey("approvals.id"))
+    actor_id: Mapped[UUID] = mapped_column(ForeignKey("local_users.id"))
+    trace_id: Mapped[str]
+    idempotency_key: Mapped[str]
+    snapshot_hash: Mapped[str]

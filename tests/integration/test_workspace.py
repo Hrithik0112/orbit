@@ -198,7 +198,7 @@ def test_bad_generation_preserves_previous_review_version(client, monkeypatch):
 
     def invalid_claim(context):
         fixtures = fixture_outputs(context)
-        fixtures["creator-v1"]["assets"][0]["claim_ids"] = [str(uuid4())]
+        fixtures["creator-v2"]["assets"][0]["claim_ids"] = [str(uuid4())]
         return fixtures
 
     monkeypatch.setattr("orbit.agents.jobs.fixture_outputs", invalid_claim)

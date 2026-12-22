@@ -71,4 +71,4 @@ def fixture_outputs(context: GenerationContext) -> dict[str, dict[str, object]]:
                         "claim_ids": [str(referenced.id)] if referenced else [],
                     }
                 )
-    return {"planner-v1": plan, "creator-v1": {"assets": assets}}
+    return {"planner-v1": plan, "creator-v2": {"assets": assets}}

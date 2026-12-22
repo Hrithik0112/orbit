@@ -55,10 +55,11 @@ class Gateway:
         context: dict[str, object],
         validate: Callable[[Result], None],
         usage: Usage,
+        timeout_seconds: float = MAX_STAGE_SECONDS,
     ) -> Result:
         started = monotonic()
         try:
-            async with asyncio.timeout(MAX_STAGE_SECONDS):
+            async with asyncio.timeout(timeout_seconds):
                 if self.settings.model_provider == "fixture":
                     usage.attempts = 1
                     result = await self.fixture.generate(

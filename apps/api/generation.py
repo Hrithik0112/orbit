@@ -39,6 +39,7 @@ from orbit.db.models import (
     Workspace,
 )
 from orbit.db.session import engine_for
+from orbit.review.state import supersede
 from orbit.workers.app import publish_generation
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, select
@@ -137,7 +138,7 @@ def generate(
         expire(db, campaign, previous)
         if previous.status in ACTIVE:
             return job_response(previous)
-    if campaign.status not in {"DRAFT", "REVIEW_READY"}:
+    if campaign.status not in {"DRAFT", "REVIEW_READY", "APPROVED"}:
         raise HTTPException(409, "This campaign cannot generate a new draft in its current state.")
 
     product = scoped_record(db, Product, member, payload.product_id)
@@ -192,6 +193,7 @@ def generate(
         created_at=now(),
         expires_at=now() + timedelta(seconds=QUEUE_SECONDS),
     )
+    supersede(db, campaign, actor_id=member.user_id, trace_id=request.state.trace_id)
     campaign.status = "GENERATING"
     db.add(job)
     db.flush()
@@ -395,7 +397,11 @@ def edit_asset(
     campaign = scoped_record(db, Campaign, member, version.campaign_id, lock=True)
     db.refresh(asset, with_for_update=True)
     latest = last_version(db, campaign)
-    if campaign.status != "REVIEW_READY" or latest is None or latest.id != version.id:
+    if (
+        campaign.status not in {"REVIEW_READY", "APPROVED"}
+        or latest is None
+        or latest.id != version.id
+    ):
         raise HTTPException(409, "Only assets in the current review version can be edited.")
     if payload.expected_revision != asset.revision:
         raise HTTPException(409, "This asset has a newer revision. Refresh before editing.")
@@ -418,6 +424,8 @@ def edit_asset(
         revision = append_asset_version(db, asset, content, approved)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from exc
+    supersede(db, campaign, actor_id=member.user_id, trace_id=request.state.trace_id)
+    campaign.status = "REVIEW_READY"
     audit(db, request, member, "asset.revised", asset.id, revision.number)
     db.flush()
     response = revision_response(revision)

@@ -17,7 +17,7 @@ This creates `.env` from `.env.example` if absent and builds/starts PostgreSQL, 
 - Health / readiness: http://127.0.0.1:8000/api/v1/health and http://127.0.0.1:8000/api/v1/ready
 - Mailpit inbox: http://127.0.0.1:8025
 
-`docker compose down` stops services and retains database data. `docker compose logs -f api worker` inspects startup. If Docker is unavailable, start Docker Desktop before running the script. No campaign emails or other actions are implemented yet. Simulation mode is mandatory.
+`docker compose down` stops services and retains database data. `docker compose logs -f api worker` inspects startup. If Docker is unavailable, start Docker Desktop before running the script. Workflow execution and simulated delivery arrive in Phase 4. Simulation mode is mandatory.
 
 ## Try the Phase 1 workspace
 
@@ -36,8 +36,21 @@ as a whole. Campaign budgets are simulated amounts in USD.
 Open a draft in **Campaigns**, select a product and two different personas, and choose
 **Generate plan and assets**. Orbit saves the plan and 12 assets after validation. Review the
 two variants per persona, inspect claim references, and edit assets to create new copy revisions.
-A regeneration produces a new campaign version. Review-ready drafts will enter formal evaluation
-and approval in Phase 3.
+A regeneration produces a new campaign version.
+
+## Evaluate, approve, and authorize a launch
+
+1. Select **Evaluate draft** to check the plan and exact asset revisions. Review any failed gates.
+2. Fix the issues, then evaluate the new revisions. Marketing assertions must quote and reference an
+   active approved claim. Neutral invitations such as “Start a trial” are also accepted. To block
+   specific phrases, add a line such as `Ban: guaranteed results; free forever` to workspace brand rules.
+3. Approve a passing snapshot or reject it with a reason. Editing or regenerating the draft supersedes
+   approval. Changes to the underlying review policy or referenced claims also require a fresh evaluation.
+4. Select **Authorize simulation launch** to record an authorization. Phase 4 will consume it with
+   the workflow runner.
+
+With local Ollama configured, you can opt into a subjective rubric. The rubric does not affect
+approval eligibility.
 
 Fixture mode runs locally without a model download. To try Ollama, install it on the host,
 download a model that supports structured outputs, and set `MODEL_PROVIDER=ollama` and

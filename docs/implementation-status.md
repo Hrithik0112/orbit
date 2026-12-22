@@ -7,7 +7,7 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | 0: setup | Verified | Local Compose boot, readiness and worker ping passed |
 | 1: context / UX | Implemented and verified locally | Workspace isolation, draft creation and safe contact import |
 | 2: AI creation | Fixture flow verified locally | Typed plans, 12 assets, progress, and immutable revisions |
-| 3: approval | Not started | Exact snapshot approval and stale approval blocking |
+| 3: approval | Verified with fixtures | Exact snapshot approval and stale approval blocking |
 | 4: execution | Not started | Durable local actions and crash recovery |
 | 5: experiments | Not started | Provenance-aware metrics and guarded optimization |
 | 6: hardening | Not started | Reproducible complete MVP demo |
@@ -38,3 +38,16 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
   through Next.js, rendered review pages, asset edits, and regeneration preserving previous versions.
 - Ollama's HTTP contract is tested with mocked responses. No installed model was used for this
   verification. Live model quality and latency and interactive browser testing remain unverified.
+
+
+## Phase 3 verification
+
+- The local suite passes 27 tests. Golden cases cover unsupported claims, prompt injection,
+  guarantees, budget mismatches, claim revocation, stale revisions, and missing or cross-workspace
+  authorization. The optional rubric case uses a mock.
+- Backend and frontend lint and type checks, and the frontend production build, pass.
+- Docker Compose applied the Phase 3 migration. Alembic found no schema drift. The live smoke
+  test covers generation, evaluation, approval, simulation launch authorization, edit
+  invalidation, and the review page over HTTP.
+- The launch endpoint records authorization. Durable dispatch is Phase 4. Live Ollama scoring
+  and interactive browser verification remain pending.
