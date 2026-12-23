@@ -20,11 +20,27 @@ class Settings(BaseSettings):
     smtp_port: Annotated[int, Field(ge=1025, le=1025)] = 1025
     workflow_wait_seconds: Annotated[int, Field(ge=1, le=300)] = 2
     workflow_conversion_seconds: Annotated[int, Field(ge=1, le=300)] = 45
+    asset_export_dir: str = ".orbit-exports"
+    asset_export_backend: Literal["file", "s3"] = "file"
+    workflow_transport: Literal["redis", "sqs"] = "redis"
+    orbit_aws_endpoint: str = ""
 
     @model_validator(mode="after")
     def validate_local_mode(self) -> "Settings":
         if not self.simulation_mode:
             raise ValueError("This build supports simulation mode only")
+        if self.asset_export_backend == "s3" or self.workflow_transport == "sqs":
+            endpoint = urlsplit(self.orbit_aws_endpoint)
+            if (
+                endpoint.scheme != "http"
+                or endpoint.hostname not in {"floci", "localhost", "127.0.0.1", "::1"}
+                or endpoint.username
+                or endpoint.password
+                or endpoint.path not in {"", "/"}
+                or endpoint.query
+                or endpoint.fragment
+            ):
+                raise ValueError("ORBIT_AWS_ENDPOINT must refer to the local Floci emulator.")
         if self.model_provider == "ollama":
             if not self.ollama_model.strip() or self.ollama_model.endswith((":cloud", "-cloud")):
                 raise ValueError("OLLAMA_MODEL is required and must name an installed local model.")

@@ -249,6 +249,38 @@ def context_list(
     return page(db, CONTEXT[kind], member, limit, offset)
 
 
+class ProductContext(ContextResponse):
+    claims: Collection[ClaimResponse]
+
+
+@router.get(
+    "/workspaces/{workspace_id}/context/products/{product_id}", response_model=ProductContext
+)
+def product_context(
+    product_id: UUID, db: Db, member: Scope, limit: Limit = 25, offset: Offset = 0
+) -> dict[str, Any]:
+    product = scoped_record(db, Product, member, product_id)
+    scope = (
+        Claim.workspace_id == member.workspace_id,
+        Claim.product_id == product.id,
+        Claim.active.is_(True),
+    )
+    claims = db.scalars(
+        select(Claim)
+        .where(*scope)
+        .order_by(Claim.created_at.desc(), Claim.id)
+        .limit(limit)
+        .offset(offset)
+    )
+    return {
+        **data(product),
+        "claims": {
+            "items": [data(claim) for claim in claims],
+            "total": db.scalar(select(func.count()).select_from(Claim).where(*scope)),
+        },
+    }
+
+
 def context_values(
     kind: Kind,
     payload: ContextInput | ClaimInput,

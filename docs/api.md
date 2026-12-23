@@ -14,12 +14,14 @@ Each response also carries an `X-Trace-ID` for correlating audit records.
 | --- | --- | --- |
 | Workspace | `GET /workspaces/current` | Return the workspace for the current owner key. |
 | Workspace | `GET /context/products`, `/context/personas`, `/context/claims` | Scoped context collections; create, edit, and delete the corresponding resources. |
+| Workspace | `GET /context/products/{id}` | Return a product and a paginated list of its active claims with source and revision. |
 | Workspace | `POST /contacts/import` | Accept JSON with a `csv` string containing `name,email,segment`. Return imported, duplicate, and invalid-row counts or details. |
 | Campaign | `POST /generate` | Accept `product_id` and exactly two distinct `persona_ids`. Return a queued job. |
 | Campaign | `GET /generation`, `GET /versions` | Read job status and the versioned plan and asset revisions. |
 | Campaign | `GET /journey`, `POST /journey` | Read the draft template and publication history, or publish immutable `graph` and `layout` with `expected_version`. A publication requires reevaluation before launch. |
 | Workspace | `POST /retrieve` | Search active approved claims and measured optimization insights. Accept `query`, optional `product_id`, `method` (`hybrid`, `lexical`, or `vector`), and bounded `limit`. Results include source provenance. |
 | Workspace | `PATCH /assets/{id}` | Submit copy and `expected_revision`; return an immutable new revision or a conflict. |
+| Workspace | `GET /assets/{id}/versions/{number}/export` | Download one immutable asset revision as JSON. A temporary storage failure returns 503. |
 | Campaign | `POST /evaluate`, `POST /approvals` | Evaluate the exact `campaign_version_id`; approve or reject a specific `evaluation_id`. |
 | Campaign | `POST /launch` | Accept `approval_id` plus an `Idempotency-Key` header. A successful response includes the run ID. |
 | Workspace | `GET /runs/{id}`, `POST /runs/{id}/{pause,resume,cancel}` | Inspect and operate the durable run. |

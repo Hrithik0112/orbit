@@ -42,6 +42,12 @@ services:
       - "127.0.0.1:${ORBIT_MAILPIT_PORT:-8025}:8025"
   api:
     <<: *backend
+    environment:
+      PUBLIC_API_PORT: ${ORBIT_API_PORT:-8000}
+      WORKFLOW_CONVERSION_SECONDS: ${WORKFLOW_CONVERSION_SECONDS:-45}
+      ASSET_EXPORT_DIR: /home/orbit/asset-exports
+    volumes:
+      - asset_exports:/home/orbit/asset-exports
     ports:
       - "127.0.0.1:${ORBIT_API_PORT:-8000}:8000"
     healthcheck:
@@ -73,3 +79,4 @@ services:
         condition: service_healthy
 volumes:
   postgres_data:
+  asset_exports:

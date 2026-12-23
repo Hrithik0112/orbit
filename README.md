@@ -129,6 +129,13 @@ Open [Grafana](http://127.0.0.1:3300/) for API, worker, model, and experiment me
 Grafana Explore can query Tempo using the trace ID in an API response's `traceparent` header.
 See the [Phase 7 guide](docs/phase-7.md) for the live smoke test and prompt comparison.
 
+## Connect a local MCP client or try AWS emulation
+
+Orbit’s stdio MCP server can read product context, campaign status, analytics, and evaluation
+summaries for one workspace. An opt-in tool can create an optimization proposal for human
+review. The optional Floci profile stores downloaded asset revisions in S3 and routes workflow
+notifications through SQS. See the [Phase 8 guide](docs/phase-8.md) for setup and verification.
+
 ## Native development and checks
 
 Prerequisites: Python 3.12+, uv 0.9.18, Node.js 22+, npm. Locks pin dependency resolution. To run the API natively, configure reachable dependency URLs in your environment; Compose services use internal hostnames by default.

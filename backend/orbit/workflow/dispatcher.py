@@ -79,16 +79,19 @@ def sweep(engine: Engine) -> None:
 
 def main() -> None:
     from orbit.workers.app import publish_workflow_step
+    from orbit.workflow.sqs import publish_sqs_step
 
     configure("dispatcher")
     logging.basicConfig(level=logging.INFO)
-    engine = engine_for(get_settings().database_url)
+    settings = get_settings()
+    engine = engine_for(settings.database_url)
+    publish = publish_sqs_step if settings.workflow_transport == "sqs" else publish_workflow_step
     while True:
         try:
             sweep(engine)
             for _ in range(20):
                 with Session(engine) as db:
-                    if not dispatch_one(db, publish_workflow_step):
+                    if not dispatch_one(db, publish):
                         break
                     db.commit()
         except Exception as exc:

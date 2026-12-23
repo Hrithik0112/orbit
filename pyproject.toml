@@ -18,10 +18,17 @@ dependencies = [
   "httpx>=0.28,<1",
   "opentelemetry-sdk>=1.39,<2",
   "opentelemetry-exporter-otlp-proto-http>=1.39,<2",
+  "mcp>=1.26,<2",
+  "boto3>=1.40,<2",
 ]
 
 [dependency-groups]
-dev = ["pytest>=8.3,<10", "ruff>=0.9,<1", "mypy>=1.15,<2"]
+dev = [
+    "pytest>=8.3,<10",
+    "ruff>=0.9,<1",
+    "mypy>=1.15,<2",
+    "boto3-stubs[s3,sqs]>=1.40,<2",
+]
 
 [tool.hatch.build.targets.wheel]
 packages = ["backend/orbit", "apps/api"]
