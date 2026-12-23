@@ -112,6 +112,8 @@ export type WorkflowRun = {
 
 export type RunDetails = WorkflowRun & {
   template: string;
+  graph: WorkflowGraph;
+  layout: GraphLayout | null;
   steps: { node_key: string; status: string; due_at: string | null; error: string | null }[];
   events: { sequence: number; kind: string; step_key: string | null; detail: string; created_at: string }[];
   event_cursor: number;
@@ -189,4 +191,17 @@ export type CampaignInsight = {
   proposal_id: string;
   evidence: { before: ExperimentMetrics; after: ExperimentMetrics };
   limitations: string;
+};
+
+export type NodeKey = "approval" | "landing" | "ads" | "wait" | "email" | "converted" | "crm" | "end";
+export type WorkflowGraph = {
+  version: "local-trial-v1";
+  entry: "approval";
+  nodes: { key: NodeKey; next: NodeKey | null; otherwise: NodeKey | null; seconds: number | null }[];
+};
+export type GraphLayout = Record<NodeKey, { x: number; y: number }>;
+export type Journey = { number: number; graph: WorkflowGraph; layout: GraphLayout; history: number[] };
+export type RetrievedEvidence = {
+  source_id: string; kind: "claim" | "insight"; title: string; body: string;
+  revision: number | null; source: string | null;
 };

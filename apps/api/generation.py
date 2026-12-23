@@ -14,6 +14,7 @@ from orbit.agents.contracts import (
     GenerationContext,
     GenerationInput,
     PersonaContext,
+    RetrievalNote,
     Strategy,
 )
 from orbit.agents.jobs import (
@@ -39,7 +40,8 @@ from orbit.db.models import (
     Workspace,
 )
 from orbit.db.session import engine_for
-from orbit.review.state import supersede
+from orbit.retrieval.search import retrieve
+from orbit.review.state import lock_workspace, supersede
 from orbit.workers.app import publish_generation
 from pydantic import BaseModel, Field
 from sqlalchemy import and_, select
@@ -131,6 +133,7 @@ def generate(
     db: Db,
     member: Scope,
 ) -> JobResponse:
+    lock_workspace(db, member.workspace_id)
     campaign = scoped_record(db, Campaign, member, campaign_id, lock=True)
     previous = latest_job(db, campaign)
     if previous is not None and previous.status in ACTIVE:
@@ -164,6 +167,9 @@ def generate(
         raise HTTPException(422, "Select a product with at most 30 active claims.")
     workspace = db.get(Workspace, member.workspace_id)
     assert workspace is not None
+    evidence = retrieve(
+        db, member.workspace_id, campaign.objective[:500], product_id=product.id, limit=5
+    )
     context = GenerationContext(
         campaign_name=campaign.name,
         objective=campaign.objective,
@@ -174,6 +180,10 @@ def generate(
         brand_rules=workspace.brand_rules,
         personas=[
             PersonaContext(id=p.id, name=p.name, description=p.description) for p in personas
+        ],
+        retrieval=[
+            RetrievalNote(source_id=e.source_id, kind=e.kind, evidence=e.body[:1200])
+            for e in evidence
         ],
         claims=[
             ClaimContext(id=c.id, statement=c.statement, revision=c.revision, source=c.source)

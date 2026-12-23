@@ -1,0 +1,139 @@
+{
+  "title": "Orbit local operations",
+  "uid": "orbit-local",
+  "schemaVersion": 39,
+  "version": 1,
+  "refresh": "10s",
+  "time": {
+    "from": "now-30m",
+    "to": "now"
+  },
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "API requests per second",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "orbit-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(orbit_api_requests_total[5m])) by (status)"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API p95 latency (seconds)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "orbit-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum(rate(orbit_api_request_duration_seconds_bucket[5m])) by (le))"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Queue notifications per second",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "orbit-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(rate(orbit_queue_publish_total[5m])) by (task, outcome)"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "Worker p95 duration (seconds)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "orbit-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum(rate(orbit_worker_task_duration_seconds_bucket[5m])) by (le, task))"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Model p95 latency (seconds)",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "orbit-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "histogram_quantile(0.95, sum(rate(orbit_model_latency_seconds_bucket[5m])) by (le, provider))"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Finalized trial signup rate by variant and source",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "orbit-prom"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "expr": "sum(orbit_experiment_signup_rate_sum) by (variant, provenance) / sum(orbit_experiment_signup_rate_count) by (variant, provenance)"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    }
+  ]
+}

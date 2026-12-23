@@ -10,8 +10,9 @@ from sqlalchemy import Engine, select
 from sqlalchemy.orm import Session
 
 from orbit.config import get_settings
-from orbit.db.models import WorkflowOutbox, WorkflowStep
+from orbit.db.models import LaunchRequest, WorkflowOutbox, WorkflowRun, WorkflowStep
 from orbit.db.session import engine_for
+from orbit.telemetry import configure, span
 from orbit.workflow.engine import recover_expired, step_and_run
 from orbit.workflow.state import now
 
@@ -31,8 +32,20 @@ def dispatch_one(db: Session, publish: Callable[[UUID], None]) -> bool:
     if item is None:
         return False
     item.publish_attempts += 1
+    traceparent = db.scalar(
+        select(LaunchRequest.traceparent)
+        .join(
+            WorkflowRun,
+            WorkflowRun.launch_id == LaunchRequest.id,
+        )
+        .join(WorkflowStep, WorkflowStep.run_id == WorkflowRun.id)
+        .where(WorkflowStep.id == item.step_id)
+    )
     try:
-        publish(item.step_id)
+        with span(
+            "orbit.outbox.dispatch", parent={"traceparent": traceparent} if traceparent else {}
+        ):
+            publish(item.step_id)
     except Exception as exc:
         item.available_at = now() + timedelta(seconds=min(30, 2 ** min(item.publish_attempts, 5)))
         logger.warning("Workflow signal %s was deferred (%s)", item.id, type(exc).__name__)
@@ -67,6 +80,7 @@ def sweep(engine: Engine) -> None:
 def main() -> None:
     from orbit.workers.app import publish_workflow_step
 
+    configure("dispatcher")
     logging.basicConfig(level=logging.INFO)
     engine = engine_for(get_settings().database_url)
     while True:

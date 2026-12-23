@@ -11,6 +11,7 @@ from orbit.db.models import (
     Campaign,
     ChannelAction,
     WorkflowEvent,
+    WorkflowPublication,
     WorkflowRun,
     WorkflowStep,
 )
@@ -24,6 +25,7 @@ from orbit.workflow.engine import (
     lock_run,
     require_execution,
 )
+from orbit.workflow.graph import Graph
 from orbit.workflow.state import (
     DUE,
     TERMINAL,
@@ -77,6 +79,8 @@ class RunRow(BaseModel):
 
 class RunDetails(RunRow):
     template: str
+    graph: Graph
+    layout: dict[str, dict[str, float]] | None
     steps: list[StepRow]
     events: list[EventRow]
     event_cursor: int
@@ -159,12 +163,20 @@ def runs(
 def run_details(run_id: UUID, db: Db, member: Scope) -> RunDetails:
     run = scoped_record(db, WorkflowRun, member, run_id)
     graph = graph_for(db, run)
+    layout = db.scalar(
+        select(WorkflowPublication.layout).where(
+            WorkflowPublication.workflow_version_id == run.workflow_version_id,
+            WorkflowPublication.workspace_id == member.workspace_id,
+        )
+    )
     by_key = {step.node_key: step for step in workflow_steps(db, run)}
     recent = event_rows(db, run, 0, recent=True)
     action = uncertain_action(db, run)
     return RunDetails(
         **RunRow.model_validate(run).model_dump(),
         template=graph.version,
+        graph=graph,
+        layout=layout,
         steps=[StepRow.model_validate(by_key[node.key]) for node in graph.nodes],
         events=recent,
         event_cursor=recent[-1].sequence if recent else 0,

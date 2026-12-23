@@ -25,6 +25,7 @@ from orbit.review.service import (
     read_snapshot,
 )
 from orbit.review.state import lock_workspace, supersede
+from orbit.telemetry import carrier
 from orbit.workflow.service import make_run
 from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import select
@@ -446,6 +447,7 @@ def launch(
             actor_id=member.user_id,
             trace_id=request.state.trace_id,
             idempotency_key=idempotency_key,
+            traceparent=carrier().get("traceparent"),
             snapshot_hash=snapshot.snapshot_hash,
         )
         db.add(launch)

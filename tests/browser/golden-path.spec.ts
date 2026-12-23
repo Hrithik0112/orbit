@@ -59,6 +59,7 @@ test("launches an approved campaign and measures an approved optimization", asyn
   await expect(page.getByText("Test signup recorded.")).toBeVisible();
   await page.goto(runUrl);
   await expect(page.getByRole("status")).toHaveText("SUCCEEDED", { timeout: 25_000 });
+  await expect(page.getByRole("application").getByText("SUCCEEDED").first()).toBeVisible();
   await expect(page.getByText("Crm simulation recorded.", { exact: true })).toBeVisible();
 
   await page.goto(campaignUrl);

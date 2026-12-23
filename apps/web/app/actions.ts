@@ -267,3 +267,17 @@ export async function applyAllocation(workspace: string, campaign: string, propo
     return { message: "New campaign version created. Review it before launching." };
   } catch (error) { return failure(error); }
 }
+
+export async function publishJourney(
+  workspace: string, campaign: string, version: number, _: FormState, form: FormData,
+): Promise<FormState> {
+  try {
+    const graph = JSON.parse(field(form, "graph"));
+    const layout = JSON.parse(field(form, "layout"));
+    await api(`/workspaces/${workspace}/campaigns/${campaign}/journey`,
+      json("POST", { expected_version: version, graph, layout }));
+  } catch (error) { return failure(error); }
+  revalidatePath(`/campaigns/${campaign}`);
+  revalidatePath(`/campaigns/${campaign}/journey`);
+  redirect(`/campaigns/${campaign}/journey`);
+}

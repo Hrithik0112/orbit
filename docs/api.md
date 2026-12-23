@@ -17,6 +17,8 @@ Each response also carries an `X-Trace-ID` for correlating audit records.
 | Workspace | `POST /contacts/import` | Accept JSON with a `csv` string containing `name,email,segment`. Return imported, duplicate, and invalid-row counts or details. |
 | Campaign | `POST /generate` | Accept `product_id` and exactly two distinct `persona_ids`. Return a queued job. |
 | Campaign | `GET /generation`, `GET /versions` | Read job status and the versioned plan and asset revisions. |
+| Campaign | `GET /journey`, `POST /journey` | Read the draft template and publication history, or publish immutable `graph` and `layout` with `expected_version`. A publication requires reevaluation before launch. |
+| Workspace | `POST /retrieve` | Search active approved claims and measured optimization insights. Accept `query`, optional `product_id`, `method` (`hybrid`, `lexical`, or `vector`), and bounded `limit`. Results include source provenance. |
 | Workspace | `PATCH /assets/{id}` | Submit copy and `expected_revision`; return an immutable new revision or a conflict. |
 | Campaign | `POST /evaluate`, `POST /approvals` | Evaluate the exact `campaign_version_id`; approve or reject a specific `evaluation_id`. |
 | Campaign | `POST /launch` | Accept `approval_id` plus an `Idempotency-Key` header. A successful response includes the run ID. |
@@ -31,6 +33,9 @@ Each response also carries an `X-Trace-ID` for correlating audit records.
 Workspace-relative routes begin with `/workspaces/{workspace_id}`. Campaign-relative routes append
 `/campaigns/{campaign_id}` to that prefix. Collections with a `limit` and `offset` in OpenAPI use
 bounded pagination.
+
+With observability enabled, API responses also carry a W3C `traceparent` header. Use its trace
+ID in Tempo to follow the associated API, queue, worker, and inference spans.
 
 Generation status streams at `/campaigns/{campaign_id}/generation/{job_id}/stream` within a
 workspace. Run events stream at `/runs/{run_id}/stream`. Both return server-sent events with

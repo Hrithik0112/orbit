@@ -28,6 +28,12 @@ class ClaimContext(Contract):
     source: Name
 
 
+class RetrievalNote(Contract):
+    source_id: UUID
+    kind: Literal["claim", "insight"]
+    evidence: Text
+
+
 class GenerationContext(Contract):
     campaign_name: Name
     objective: str
@@ -38,6 +44,7 @@ class GenerationContext(Contract):
     brand_rules: str
     personas: Annotated[list[PersonaContext], Field(min_length=2, max_length=2)]
     claims: Annotated[list[ClaimContext], Field(max_length=30)]
+    retrieval: Annotated[list[RetrievalNote], Field(max_length=5)] = Field(default_factory=list)
 
 
 def initial_allocations(context: GenerationContext) -> list[dict[str, object]]:

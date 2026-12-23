@@ -56,6 +56,11 @@ Open a draft in **Campaigns**, select a product and two different personas, and 
 two variants per persona, inspect claim references, and edit assets to create new copy revisions.
 A regeneration produces a new campaign version.
 
+Open **Evidence** to search active approved claims and measured optimization insights. Results
+show the source ID and any claim revision. Open **Journey** from a campaign to configure
+steps and publish a version before evaluation and approval. The run page overlays step status
+on the graph it executes.
+
 ## Evaluate, approve, and authorize a launch
 
 1. Select **Evaluate draft** to check the plan and exact asset revisions. Review any failed gates.
@@ -111,6 +116,18 @@ record the before/after insight. The allocation keeps the total budget fixed. Si
 describe this test setup, including its configured probabilities.
 
 Run the full loop against the running Compose stack with `python3 tests/e2e/experiment_smoke.py`.
+
+## Inspect traces and metrics
+
+Enable the optional observability services for the isolated demo:
+
+```sh
+./scripts/demo.sh compose -f compose.yml -f compose.observability.yml up --build --wait
+```
+
+Open [Grafana](http://127.0.0.1:3300/) for API, worker, model, and experiment metrics.
+Grafana Explore can query Tempo using the trace ID in an API response's `traceparent` header.
+See the [Phase 7 guide](docs/phase-7.md) for the live smoke test and prompt comparison.
 
 ## Native development and checks
 

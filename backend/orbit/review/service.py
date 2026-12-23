@@ -28,6 +28,7 @@ from orbit.review.policy import (
     canonical_hash,
     plan_gates,
 )
+from orbit.workflow.publication import current_graph
 
 
 @dataclass(frozen=True)
@@ -169,12 +170,18 @@ def read_snapshot(db: Session, workspace: Workspace, campaign: Campaign) -> Snap
         )
 
     plan_hash = canonical_hash(version.plan)
+    published = current_graph(db, workspace.id, campaign.id)
     digest = canonical_hash(
         {
             "version_id": str(version.id),
             "plan_hash": plan_hash,
             "asset_manifest": manifest,
             "policy": POLICY_VERSION,
+            **(
+                {"workflow_version": str(published[1].id), "workflow_hash": published[1].graph_hash}
+                if published
+                else {}
+            ),
             "budget": campaign.budget_cents,
             "brand_rules": workspace.brand_rules,
             "policy_revision": workspace.policy_revision,

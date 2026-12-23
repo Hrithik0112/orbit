@@ -17,7 +17,8 @@ from orbit.db.models import (
 from orbit.experiments.cohort import freeze_cohort
 from orbit.review.policy import canonical_hash
 from orbit.review.service import ReviewBlocked, Snapshot
-from orbit.workflow.graph import local_trial
+from orbit.workflow.graph import Graph, local_trial
+from orbit.workflow.publication import current_graph
 from orbit.workflow.state import TERMINAL, event, now, schedule, step_for
 
 
@@ -62,16 +63,21 @@ def make_run(
         .order_by(ExperimentAssignment.contact_id)
     ).all()
 
-    graph = local_trial(settings.workflow_wait_seconds, settings.workflow_conversion_seconds)
-    encoded = graph.model_dump(mode="json")
-    workflow = WorkflowVersion(
-        workspace_id=campaign.workspace_id,
-        name=graph.version,
-        graph=encoded,
-        graph_hash=canonical_hash(encoded),
-    )
-    db.add(workflow)
-    db.flush()
+    published = current_graph(db, campaign.workspace_id, campaign.id)
+    if published is not None:
+        workflow = published[1]
+        graph = Graph.model_validate(workflow.graph)
+    else:
+        graph = local_trial(settings.workflow_wait_seconds, settings.workflow_conversion_seconds)
+        encoded = graph.model_dump(mode="json")
+        workflow = WorkflowVersion(
+            workspace_id=campaign.workspace_id,
+            name=graph.version,
+            graph=encoded,
+            graph_hash=canonical_hash(encoded),
+        )
+        db.add(workflow)
+        db.flush()
     run = WorkflowRun(
         workspace_id=campaign.workspace_id,
         campaign_id=campaign.id,

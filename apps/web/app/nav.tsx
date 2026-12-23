@@ -7,6 +7,7 @@ export function Nav({ signedIn = false }: { signedIn?: boolean }) {
     {signedIn && <nav aria-label="Main navigation">
       <Link href="/">Workspace</Link>
       <Link href="/campaigns">Campaigns</Link>
+      <Link href="/research">Evidence</Link>
       <form action={signOut}><button className="quiet">Sign out</button></form>
     </nav>}
     <span className="badge">Simulation</span>
