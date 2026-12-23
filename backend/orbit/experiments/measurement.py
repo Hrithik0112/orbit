@@ -17,6 +17,7 @@ from orbit.experiments.cohort import as_utc
 from orbit.experiments.contracts import Allocation, ArmMetrics, Metrics, SimulationInput
 from orbit.experiments.statistics import compare
 from orbit.review.service import ReviewBlocked
+from orbit.telemetry import experiment_rate
 
 
 def metrics(
@@ -151,6 +152,11 @@ def finalize(db: Session, experiment: Experiment, *, timestamp: datetime | None 
     experiment.closed_at = current
     summary = metrics(db, experiment)
     experiment.final_summary = summary.model_dump(mode="json")
+    for arm in summary.arms:
+        if arm.conversion_rate is not None:
+            experiment_rate.record(
+                arm.conversion_rate, {"provenance": summary.provenance, "variant": arm.variant}
+            )
 
     proposal = db.scalar(
         select(AllocationProposal)

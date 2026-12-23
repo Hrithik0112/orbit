@@ -78,3 +78,6 @@ dd { margin: 5px 0 16px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .funnel-count { display: inline-block; min-width: 3ch; margin-right: 8px; }
 progress { width: min(100px, 45%); height: 9px; accent-color: var(--accent); }
 .funnel-b { accent-color: #416f87; }
+.workflow-canvas { height: 430px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+.workflow-node { background: white; color: var(--ink); border: 1px solid #98b6aa; border-radius: 8px; min-width: 135px; padding: 10px; font-size: 13px; }
+.workflow-node small { display: block; color: #426552; }

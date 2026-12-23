@@ -11,7 +11,8 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | 4: execution | Verified locally | Durable local actions and crash recovery |
 | 5: experiments | Verified locally | Separate provenance, fixed-horizon results, and approved optimization |
 | 6: hardening | Verified locally in fixture mode | Reproducible complete MVP demo |
-| 7–8: enhancements | Deferred | Follow P0 completion |
+| 7: editor, retrieval, and observability | Verified locally in fixture mode | Validated workflow publication, workspace-scoped retrieval, and correlated traces |
+| 8: MCP and local AWS | Deferred | Scoped tools and emulator adapter parity |
 
 ## Phase 0 verification
 
@@ -92,3 +93,16 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
   contacts. The [benchmark report](benchmarks.md) includes the data and commands.
 - The updated local Qwen planner passed three out of three trials. The small model's creator
   completed zero out of three batches, so the portfolio walkthrough uses the fixture provider.
+
+## Phase 7 verification
+
+- All 84 backend tests and the frontend production build, lint, and type checks pass.
+- Both Chromium tests passed. They covered workflow editing, undo and publication, evidence
+  search, step status on the run graph, and the full campaign and optimization flow.
+- Docker Compose started against the existing PostgreSQL volume. Alembic reported no schema
+  drift. The live smoke test verified lexical, vector-backed hybrid, and workspace-scoped
+  retrieval, pinned graph execution through a test signup, correlated Tempo traces, and
+  Prometheus metrics.
+- The fixed-brief fixture comparison produced an accepted campaign plan and 12 gate-passing
+  assets for each planner revision. The [Phase 7 guide](phase-7.md) lists commands for
+  reproducing the comparison and running it with a local model.

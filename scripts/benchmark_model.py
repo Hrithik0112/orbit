@@ -20,9 +20,16 @@ from orbit.review.rubric import Rubric
 REFERENCE = Path(__file__).resolve().parents[1] / "tests/evals/archflow_context.json"
 
 
-async def benchmark(settings: Settings, samples: int, *, rubric: bool) -> dict:
+async def benchmark(
+    settings: Settings,
+    samples: int,
+    *,
+    rubric: bool,
+    planner_prompt: str = "planner-v2",
+) -> dict:
     context = GenerationContext.model_validate_json(REFERENCE.read_text())
     fixtures = fixture_outputs(context)
+    fixtures["planner-v1"] = fixtures["planner-v2"]
     gateway = Gateway(settings, FixtureProvider(fixtures))
     inputs = context.model_dump(mode="json")
     results = []
@@ -34,8 +41,8 @@ async def benchmark(settings: Settings, samples: int, *, rubric: bool) -> dict:
         try:
             plan = await gateway.generate(
                 Strategy,
-                prompt_version="planner-v2",
-                context=planner_input(context),
+                prompt_version=planner_prompt,
+                context=planner_input(context) if planner_prompt == "planner-v2" else inputs,
                 validate=lambda plan: validate_strategy(plan, context),
                 usage=planner,
             )
@@ -111,7 +118,7 @@ async def benchmark(settings: Settings, samples: int, *, rubric: bool) -> dict:
         "provider": settings.model_provider,
         "model": gateway.model,
         "reference": REFERENCE.name,
-        "planner_prompt": "planner-v2",
+        "planner_prompt": planner_prompt,
         "creator_prompt": "creator-v2",
         "rubric": rubric_result,
         "samples": results,
@@ -137,6 +144,11 @@ def main() -> None:
     parser.add_argument("--samples", type=int, default=3, choices=range(1, 11))
     parser.add_argument("--output", type=Path)
     parser.add_argument(
+        "--compare-prompts",
+        action="store_true",
+        help="compare planner-v1 and planner-v2 on the same approved Archflow brief",
+    )
+    parser.add_argument(
         "--rubric", action="store_true", help="score the fixed fixture using local Ollama"
     )
     args = parser.parse_args()
@@ -148,9 +160,20 @@ def main() -> None:
         ollama_model=args.model,
         ollama_base_url=args.url,
     )
-    report = json.dumps(
-        asyncio.run(benchmark(settings, args.samples, rubric=args.rubric)), indent=2
-    )
+
+    async def run() -> dict:
+        if args.compare_prompts:
+            return {
+                "reports": [
+                    await benchmark(
+                        settings, args.samples, rubric=args.rubric, planner_prompt=prompt
+                    )
+                    for prompt in ("planner-v1", "planner-v2")
+                ]
+            }
+        return await benchmark(settings, args.samples, rubric=args.rubric)
+
+    report = json.dumps(asyncio.run(run()), indent=2)
     if args.output:
         args.output.write_text(report + "\n")
     print(report)

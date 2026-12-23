@@ -13,6 +13,7 @@ from pydantic import BaseModel, ValidationError
 
 from orbit.config import Settings
 from orbit.llm.provider import FixtureProvider
+from orbit.telemetry import model_count, model_duration, span
 
 Result = TypeVar("Result", bound=BaseModel)
 MAX_ATTEMPTS = 3
@@ -59,36 +60,48 @@ class Gateway:
         usage: Usage,
         timeout_seconds: float = MAX_STAGE_SECONDS,
     ) -> Result:
-        started = monotonic()
-        try:
-            async with asyncio.timeout(timeout_seconds):
-                if self.settings.model_provider == "fixture":
-                    usage.attempts = 1
-                    result = await self.fixture.generate(
-                        schema, prompt_version=prompt_version, context=context
-                    )
-                    usage.responses += 1
-                    usage.schema_valid_responses += 1
-                    validate(result)
-                else:
-                    result = await self._ollama(schema, prompt_version, context, validate, usage)
-            usage.outcome = "valid"
-            return result
-        except (TimeoutError, httpx.TimeoutException) as exc:
-            usage.outcome = "timeout"
-            raise ModelFailure("MODEL_TIMEOUT", "The model did not finish in time.") from exc
-        except httpx.HTTPError as exc:
-            usage.outcome = "unavailable"
-            raise ModelFailure(
-                "MODEL_UNAVAILABLE", "Orbit could not reach the configured model."
-            ) from exc
-        except ValueError as exc:
-            usage.outcome = "invalid"
-            raise ModelFailure(
-                "INVALID_OUTPUT", "The model output did not pass validation. Try generating again."
-            ) from exc
-        finally:
-            usage.duration_ms = int((monotonic() - started) * 1000)
+        with span("orbit.model.inference") as current:
+            started = monotonic()
+            try:
+                async with asyncio.timeout(timeout_seconds):
+                    if self.settings.model_provider == "fixture":
+                        usage.attempts = 1
+                        result = await self.fixture.generate(
+                            schema, prompt_version=prompt_version, context=context
+                        )
+                        usage.responses += 1
+                        usage.schema_valid_responses += 1
+                        validate(result)
+                    else:
+                        result = await self._ollama(
+                            schema, prompt_version, context, validate, usage
+                        )
+                usage.outcome = "valid"
+                return result
+            except (TimeoutError, httpx.TimeoutException) as exc:
+                usage.outcome = "timeout"
+                raise ModelFailure("MODEL_TIMEOUT", "The model did not finish in time.") from exc
+            except httpx.HTTPError as exc:
+                usage.outcome = "unavailable"
+                raise ModelFailure(
+                    "MODEL_UNAVAILABLE", "Orbit could not reach the configured model."
+                ) from exc
+            except ValueError as exc:
+                usage.outcome = "invalid"
+                raise ModelFailure(
+                    "INVALID_OUTPUT",
+                    "The model output did not pass validation. Try generating again.",
+                ) from exc
+            finally:
+                usage.duration_ms = int((monotonic() - started) * 1000)
+                attributes = {
+                    "provider": self.settings.model_provider,
+                    "prompt": prompt_version,
+                    "outcome": usage.outcome,
+                }
+                current.set_attributes(attributes)
+                model_count.add(1, attributes)
+                model_duration.record(usage.duration_ms / 1000, attributes)
 
     async def _ollama(
         self,

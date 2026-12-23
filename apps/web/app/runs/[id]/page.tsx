@@ -5,6 +5,7 @@ import { api, ApiError, type RunDetails, type Workspace } from "../../api-client
 import { ActionForm } from "../../form";
 import { Nav } from "../../nav";
 import { LiveRun } from "./live";
+import { defaultLayout, WorkflowCanvas } from "../../workflow-canvas";
 
 const stepNames: Record<string, string> = {
   approval: "Verify approval", landing: "Publish local landing pages", ads: "Simulate ad impressions",
@@ -45,6 +46,8 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     </div>
     <section className="panel">
       <h2>Local workflow</h2>
+      <WorkflowCanvas key={run.event_cursor} graph={run.graph} layout={run.layout ?? defaultLayout}
+        statuses={Object.fromEntries(run.steps.map(step => [step.node_key, step.status]))} />
       <div className="run-controls">
         {canPause && <ActionForm action={controlRun.bind(null, workspace.id, id, "pause")} label="Pause" />}
         {run.status === "PAUSED" && <ActionForm action={controlRun.bind(null, workspace.id, id, "resume")} label="Resume" />}

@@ -194,6 +194,7 @@ class LaunchRequest(ScopedRecord, Base):
     actor_id: Mapped[UUID] = mapped_column(ForeignKey("local_users.id"))
     trace_id: Mapped[str]
     idempotency_key: Mapped[str]
+    traceparent: Mapped[str | None]
     snapshot_hash: Mapped[str]
 
 
@@ -362,3 +363,24 @@ class ExperimentRun(ScopedRecord, Base):
     __tablename__ = "experiment_runs"
     experiment_id: Mapped[UUID] = mapped_column(ForeignKey("experiments.id"), index=True)
     run_id: Mapped[UUID] = mapped_column(ForeignKey("workflow_runs.id"), unique=True)
+
+
+class WorkflowPublication(ScopedRecord, Base):
+    __tablename__ = "workflow_publications"
+    __table_args__ = (UniqueConstraint("campaign_id", "number"),)
+    campaign_id: Mapped[UUID] = mapped_column(ForeignKey("campaigns.id"), index=True)
+    workflow_version_id: Mapped[UUID] = mapped_column(
+        ForeignKey("workflow_versions.id"), unique=True
+    )
+    number: Mapped[int]
+    layout: Mapped[dict[str, Any]] = mapped_column(JSON)
+
+
+class RetrievalDocument(ScopedRecord, Base):
+    __tablename__ = "retrieval_documents"
+    __table_args__ = (UniqueConstraint("workspace_id", "kind", "source_id"),)
+    kind: Mapped[str]
+    source_id: Mapped[UUID]
+    title: Mapped[str]
+    body: Mapped[str]
+    embedding: Mapped[str]
