@@ -12,7 +12,7 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | 5: experiments | Verified locally | Separate provenance, fixed-horizon results, and approved optimization |
 | 6: hardening | Verified locally in fixture mode | Reproducible complete MVP demo |
 | 7: editor, retrieval, and observability | Verified locally in fixture mode | Validated workflow publication, workspace-scoped retrieval, and correlated traces |
-| 8: MCP and local AWS | Deferred | Scoped tools and emulator adapter parity |
+| 8: MCP and local AWS | Verified locally | Scoped tools, gated proposals, and file/S3 and Redis/SQS parity |
 
 ## Phase 0 verification
 
@@ -106,3 +106,14 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
 - The fixed-brief fixture comparison produced an accepted campaign plan and 12 gate-passing
   assets for each planner revision. The [Phase 7 guide](phase-7.md) lists commands for
   reproducing the comparison and running it with a local model.
+
+## Phase 8 verification
+
+- All 88 backend tests passed. Backend and frontend lint and type checks and the frontend
+  production build passed. Both existing Chromium tests passed on baseline Compose.
+- A real MCP client verified workspace isolation, read-only defaults, and opt-in proposal
+  creation. Applying a new proposal before human approval returned a conflict.
+- The same smoke test passed on baseline Compose and the Floci profile. File and S3 downloads
+  matched their canonical asset revision. A workflow queued while the SQS relay was stopped,
+  then completed after replay with one conversion and four test emails.
+- The [Phase 8 guide](phase-8.md) documents client setup, Floci coverage, and the parity checks.

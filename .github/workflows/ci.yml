@@ -43,6 +43,12 @@ jobs:
       - run: python3 tests/e2e/workflow_smoke.py --restart-worker
       - run: python3 tests/e2e/experiment_smoke.py
       - run: python3 tests/e2e/phase7_smoke.py
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+          python-version: "3.12"
+      - run: uv sync --frozen --no-dev
+      - run: uv run python tests/e2e/phase8_smoke.py
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
@@ -54,3 +60,19 @@ jobs:
         run: docker compose logs --tail 80
       - if: always()
         run: docker compose down --volumes
+  aws-local:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          version: "0.9.18"
+          python-version: "3.12"
+      - run: uv sync --frozen --no-dev
+      - run: cp .env.example .env
+      - run: docker compose -f compose.yml -f compose.aws-local.yml up --build --wait --wait-timeout 180
+      - run: uv run python tests/e2e/phase8_smoke.py --aws
+      - if: always()
+        run: docker compose -f compose.yml -f compose.aws-local.yml logs --tail 80
+      - if: always()
+        run: docker compose -f compose.yml -f compose.aws-local.yml down --volumes

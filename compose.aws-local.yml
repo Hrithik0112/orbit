@@ -1,0 +1,38 @@
+x-local-aws: &local-aws
+  ORBIT_AWS_ENDPOINT: http://floci:4566
+
+services:
+  floci:
+    image: floci/floci:2.7.0
+    environment:
+      FLOCI_HOSTNAME: floci
+      FLOCI_BASE_URL: http://floci:4566
+    ports:
+      - "127.0.0.1:${ORBIT_FLOCI_PORT:-4566}:4566"
+  api:
+    environment:
+      <<: *local-aws
+      ASSET_EXPORT_BACKEND: s3
+  dispatcher:
+    environment:
+      <<: *local-aws
+      WORKFLOW_TRANSPORT: sqs
+    depends_on:
+      floci:
+        condition: service_started
+  sqs-relay:
+    build:
+      context: .
+      dockerfile: infra/compose/backend.Dockerfile
+    env_file: ${ORBIT_ENV_FILE:-.env}
+    environment:
+      <<: *local-aws
+      WORKFLOW_TRANSPORT: sqs
+    command: ["python", "-m", "orbit.workflow.sqs"]
+    depends_on:
+      redis:
+        condition: service_healthy
+      floci:
+        condition: service_started
+    init: true
+    restart: unless-stopped

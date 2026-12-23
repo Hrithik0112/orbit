@@ -55,6 +55,7 @@ export function Review({ campaign, workspace, versions, selected, editable }: {
                 </ul>}
                 <p className="muted">Initial checks passed</p>
                 <ul className="muted">{revision.checks.map(check => <li key={check}>{check}</li>)}</ul>
+                <p><a href={`/api/assets/${asset.id}/${revision.number}/export`} download>Download revision JSON</a></p>
                 {editable && <ActionForm key={revision.number}
                   action={updateAsset.bind(null, workspace, campaign, asset.id, revision.number)} label="Save new revision">
                   <label>{asset.channel === "email" ? "Subject" : "Headline"}

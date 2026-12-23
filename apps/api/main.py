@@ -11,6 +11,7 @@ from orbit.readiness import check_dependencies
 from orbit.telemetry import api_count, api_duration, carrier, configure, span
 from starlette.exceptions import HTTPException
 
+from apps.api.asset_exports import router as asset_exports_router
 from apps.api.experiments import router as experiments_router
 from apps.api.generation import router as generation_router
 from apps.api.journey import router as journey_router
@@ -108,3 +109,4 @@ app.include_router(landing_router)
 app.include_router(experiments_router)
 app.include_router(journey_router)
 app.include_router(retrieval_router)
+app.include_router(asset_exports_router)

@@ -12,3 +12,4 @@ node_modules/
 .orbit-demo/
 playwright-report/
 test-results/
+.orbit-exports/
