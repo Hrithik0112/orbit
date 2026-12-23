@@ -3,6 +3,7 @@ import { createWorkspace, importContacts, openWorkspace, removeContext, saveCont
 import { accessCookie, api, ApiError, offsetOf, type Claim, type Contact, type ContextRecord, type Page, type Workspace } from "./api-client";
 import { ActionForm } from "./form";
 import { Nav, Pager } from "./nav";
+import { Landing, LandingFooter } from "./landing";
 
 type Params = Record<string, string | string[] | undefined>;
 
@@ -26,12 +27,11 @@ function ClaimFields({ products, record }: { products: ContextRecord[]; record?:
 }
 
 function Setup() {
-  return <main>
+  return <main className="landing-page">
     <Nav />
-    <div className="intro">
-      <h1>Campaign workspace</h1>
-      <p>Add your products, approved claims, and personas, or start with the Archflow demo.</p>
-    </div>
+    <Landing />
+    <section id="get-started" className="workspace-entry">
+    <div className="section-heading"><p className="eyebrow">Your next campaign starts here</p><h2>Make space for your ideas.</h2><p>Create a workspace or pick up where you left off.</p></div>
     <div className="columns">
       <section className="panel">
         <h2>Create a workspace</h2>
@@ -48,6 +48,8 @@ function Setup() {
         </ActionForm>
       </section>
     </div>
+    </section>
+    <LandingFooter />
   </main>;
 }
 
@@ -76,7 +78,13 @@ async function WorkspaceContent({ workspace, params }: { workspace: Workspace; p
 
   return <main>
     <Nav signedIn />
-    <div className="intro"><h1>{workspace.name}</h1><p>Business context for your campaign drafts.</p></div>
+    <div className="intro"><p className="eyebrow">Your workspace</p><h1>{workspace.name}</h1><p>Everything your next campaign needs to get moving.</p></div>
+    <nav className="context-overview" aria-label="Workspace collections">
+      <a href="#products"><span>Products</span><strong>{products.total}</strong><span aria-hidden="true">↗</span></a>
+      <a href="#personas"><span>Personas</span><strong>{personas.total}</strong><span aria-hidden="true">↗</span></a>
+      <a href="#claims"><span>Approved claims</span><strong>{claims.total}</strong><span aria-hidden="true">↗</span></a>
+      <a href="#contacts"><span>Synthetic contacts</span><strong>{contacts.total}</strong><span aria-hidden="true">↗</span></a>
+    </nav>
     <section className="panel">
       <h2>Workspace settings</h2>
       <ActionForm action={updateWorkspace.bind(null, workspace.id)} label="Save workspace">

@@ -2,15 +2,15 @@ import Link from "next/link";
 import { signOut } from "./actions";
 
 export function Nav({ signedIn = false }: { signedIn?: boolean }) {
-  return <header>
-    <Link className="logo" href="/">◌ orbit</Link>
+  return <header className={signedIn ? "app-header" : "public-header"}>
+    <Link className="logo" href="/"><span className="brand-mark" aria-hidden="true">o</span> orbit</Link>
     {signedIn && <nav aria-label="Main navigation">
       <Link href="/">Workspace</Link>
       <Link href="/campaigns">Campaigns</Link>
       <Link href="/research">Evidence</Link>
       <form action={signOut}><button className="quiet">Sign out</button></form>
     </nav>}
-    <span className="badge">Simulation</span>
+    {signedIn ? <span className="badge simulation-badge"><span className="status-dot" /> Simulation</span> : <nav aria-label="Main navigation"><a href="#how-it-works">How it works</a><a className="nav-cta" href="#get-started">Open a workspace <span aria-hidden="true">↗</span></a></nav>}
   </header>;
 }
 
