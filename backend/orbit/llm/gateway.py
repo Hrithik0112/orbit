@@ -22,6 +22,8 @@ MAX_STAGE_SECONDS = 80
 @dataclass
 class Usage:
     attempts: int = 0
+    responses: int = 0
+    schema_valid_responses: int = 0
     duration_ms: int = 0
     input_tokens: int | None = None
     output_tokens: int | None = None
@@ -65,6 +67,8 @@ class Gateway:
                     result = await self.fixture.generate(
                         schema, prompt_version=prompt_version, context=context
                     )
+                    usage.responses += 1
+                    usage.schema_valid_responses += 1
                     validate(result)
                 else:
                     result = await self._ollama(schema, prompt_version, context, validate, usage)
@@ -121,6 +125,7 @@ class Gateway:
                     },
                 )
                 response.raise_for_status()
+                usage.responses += 1
                 try:
                     body = response.json()
                     if not isinstance(body, dict):
@@ -137,6 +142,7 @@ class Gateway:
                     if not isinstance(content, str) or len(content) > 80_000:
                         raise ValueError("Unexpected response content.")
                     result = schema.model_validate_json(content)
+                    usage.schema_valid_responses += 1
                     validate(result)
                     return result
                 except ValidationError as exc:

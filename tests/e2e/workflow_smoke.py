@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import subprocess
 from time import monotonic, sleep
 from typing import Any
@@ -23,7 +24,7 @@ def wait_for(path: str, key: str, status: str, timeout: int = 30) -> Any:
 
 
 def inbox_matches(links: list[str]) -> list[dict[str, Any]]:
-    base = "http://127.0.0.1:8025/api/v1"
+    base = os.getenv("ORBIT_TEST_MAILPIT_URL", "http://127.0.0.1:8025") + "/api/v1"
     with urlopen(f"{base}/messages?limit=50", timeout=10) as response:
         rows = json.load(response)["messages"]
     matched = []
@@ -35,6 +36,17 @@ def inbox_matches(links: list[str]) -> list[dict[str, Any]]:
         if any(link in mail["Text"] for link in links):
             matched.append(mail)
     return matched
+
+
+def compose_command() -> list[str]:
+    return (
+        ["sh", "scripts/demo.sh", "compose"]
+        if os.getenv("ORBIT_TEST_STACK") == "demo"
+        else [
+            "docker",
+            "compose",
+        ]
+    )
 
 
 def main(restart_worker: bool) -> None:
@@ -97,7 +109,7 @@ def main(restart_worker: bool) -> None:
 
     try:
         if restart_worker:
-            subprocess.run(["docker", "compose", "stop", "worker"], check=True, timeout=20)
+            subprocess.run([*compose_command(), "stop", "worker"], check=True, timeout=20)
         for _ in range(2):
             address = Request(links[0] + "/signup", method="POST")
             with urlopen(address, timeout=10) as response:
@@ -106,7 +118,7 @@ def main(restart_worker: bool) -> None:
             assert call(path, key=key)["status"] == "WAITING_EVENT"
     finally:
         if restart_worker:
-            subprocess.run(["docker", "compose", "start", "worker"], check=True, timeout=20)
+            subprocess.run([*compose_command(), "start", "worker"], check=True, timeout=20)
 
     completed = wait_for(path, key, "SUCCEEDED")
     kinds = [event["kind"] for event in completed["events"]]

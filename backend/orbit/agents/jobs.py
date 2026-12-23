@@ -10,7 +10,13 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from orbit.agents.contracts import AssetBatch, AssetContent, GenerationContext, Strategy
+from orbit.agents.contracts import (
+    AssetBatch,
+    AssetContent,
+    GenerationContext,
+    Strategy,
+    planner_input,
+)
 from orbit.agents.fixtures import fixture_outputs
 from orbit.agents.validation import validate_asset, validate_assets, validate_strategy
 from orbit.config import get_settings
@@ -172,7 +178,7 @@ def execute_generation(job_id: UUID, workspace_id: UUID) -> None:
         provider, model = job.provider, job.model
         db.commit()
 
-    prompt = "planner-v1"
+    prompt = "planner-v2"
     usage = Usage()
     try:
         ctx = GenerationContext.model_validate(stored_context)
@@ -184,7 +190,7 @@ def execute_generation(job_id: UUID, workspace_id: UUID) -> None:
             gateway.generate(
                 Strategy,
                 prompt_version=prompt,
-                context=inputs,
+                context=planner_input(ctx),
                 validate=lambda output: validate_strategy(output, ctx),
                 usage=usage,
             )

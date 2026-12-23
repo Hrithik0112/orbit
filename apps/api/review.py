@@ -16,6 +16,7 @@ from orbit.db.models import (
 from orbit.llm.gateway import Gateway, ModelFailure, Usage
 from orbit.llm.provider import FixtureProvider
 from orbit.review.policy import POLICY_VERSION, Gate
+from orbit.review.rubric import Rubric
 from orbit.review.service import (
     ReviewBlocked,
     Snapshot,
@@ -25,14 +26,13 @@ from orbit.review.service import (
 )
 from orbit.review.state import lock_workspace, supersede
 from orbit.workflow.service import make_run
-from pydantic import BaseModel, ConfigDict, Field, StringConstraints
+from pydantic import BaseModel, ConfigDict, StringConstraints
 from sqlalchemy import select
 
 from apps.api.workspace import Db, Scope, audit, scoped_record
 
 router = APIRouter(prefix="/api/v1/workspaces/{workspace_id}/campaigns/{campaign_id}")
 Reason = Annotated[str, StringConstraints(strip_whitespace=True, max_length=1000)]
-Score = Annotated[int, Field(strict=True, ge=1, le=5)]
 
 
 class Input(BaseModel):
@@ -52,17 +52,6 @@ class DecisionInput(Input):
 
 class LaunchInput(Input):
     approval_id: UUID
-
-
-class Rubric(Input):
-    relevance: Score
-    brand_alignment: Score
-    clarity: Score
-    cta_quality: Score
-    groundedness: Score
-    explanation: Annotated[
-        str, StringConstraints(strip_whitespace=True, min_length=1, max_length=600)
-    ]
 
 
 class RubricResult(BaseModel):

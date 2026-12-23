@@ -1,13 +1,13 @@
 import re
 
-from orbit.agents.contracts import CHANNELS, GenerationContext
+from orbit.agents.contracts import CHANNELS, GenerationContext, initial_allocations
 from orbit.agents.validation import UNSAFE_MARKUP
 
 
 def fixture_outputs(context: GenerationContext) -> dict[str, dict[str, object]]:
     """Deterministic, neutral copy grounded in inputs for a local demo without an LLM."""
     personas = context.personas
-    budgets = [context.budget_cents // 4 + (i < context.budget_cents % 4) for i in range(4)]
+    budgets = initial_allocations(context)
     target = re.search(
         r"\b([1-9][0-9]{0,4})\s+(?:qualified\s+)?(?:trial|sign)", context.objective, re.I
     )
@@ -28,7 +28,7 @@ def fixture_outputs(context: GenerationContext) -> dict[str, dict[str, object]]:
                 "persona_id": str(persona.id),
                 "rationale": f"Use language relevant to {persona.name}.",
                 "variants": [
-                    {"key": key, "hypothesis": hypotheses[j], "budget_cents": budgets[2 * i + j]}
+                    {"key": key, "hypothesis": hypotheses[j], "budget_cents": budgets[i][key]}
                     for j, key in enumerate(("A", "B"))
                 ],
             }
@@ -71,4 +71,4 @@ def fixture_outputs(context: GenerationContext) -> dict[str, dict[str, object]]:
                         "claim_ids": [str(referenced.id)] if referenced else [],
                     }
                 )
-    return {"planner-v1": plan, "creator-v2": {"assets": assets}}
+    return {"planner-v2": plan, "creator-v2": {"assets": assets}}

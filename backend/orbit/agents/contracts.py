@@ -40,6 +40,22 @@ class GenerationContext(Contract):
     claims: Annotated[list[ClaimContext], Field(max_length=30)]
 
 
+def initial_allocations(context: GenerationContext) -> list[dict[str, object]]:
+    share, remainder = divmod(context.budget_cents, 4)
+    return [
+        {
+            "persona_id": str(persona.id),
+            "A": share + (index * 2 < remainder),
+            "B": share + (index * 2 + 1 < remainder),
+        }
+        for index, persona in enumerate(context.personas)
+    ]
+
+
+def planner_input(context: GenerationContext) -> dict[str, object]:
+    return {**context.model_dump(mode="json"), "initial_allocations": initial_allocations(context)}
+
+
 class GenerationInput(Contract):
     product_id: UUID
     persona_ids: Annotated[list[UUID], Field(min_length=2, max_length=2)]

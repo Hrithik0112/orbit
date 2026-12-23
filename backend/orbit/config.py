@@ -16,6 +16,7 @@ class Settings(BaseSettings):
     database_url: str = "postgresql+psycopg://orbit:orbit_local_only@postgres:5432/orbit"
     redis_url: str = "redis://redis:6379/0"
     smtp_host: Literal["mailpit", "localhost", "127.0.0.1"] = "mailpit"
+    public_api_port: Annotated[int, Field(ge=1, le=65535)] = 8000
     smtp_port: Annotated[int, Field(ge=1025, le=1025)] = 1025
     workflow_wait_seconds: Annotated[int, Field(ge=1, le=300)] = 2
     workflow_conversion_seconds: Annotated[int, Field(ge=1, le=300)] = 45

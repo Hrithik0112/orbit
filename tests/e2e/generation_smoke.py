@@ -1,13 +1,14 @@
 """Smoke test the fixture provider through the running API, worker and web app."""
 
 import json
+import os
 from typing import Any
 from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 from uuid import uuid4
 
-API = "http://127.0.0.1:8000/api/v1"
-WEB = "http://127.0.0.1:3000"
+API = os.getenv("ORBIT_TEST_API_URL", "http://127.0.0.1:8000") + "/api/v1"
+WEB = os.getenv("ORBIT_TEST_WEB_URL", "http://127.0.0.1:3000")
 
 
 def call(

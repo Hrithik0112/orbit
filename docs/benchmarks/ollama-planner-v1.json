@@ -1,0 +1,87 @@
+{
+  "provider": "ollama",
+  "model": "qwen2.5:1.5b",
+  "reference": "archflow_context.json",
+  "samples": [
+    {
+      "sample": 1,
+      "duration_ms": 20237,
+      "planner": {
+        "attempts": 3,
+        "responses": 3,
+        "schema_valid_responses": 3,
+        "duration_ms": 20236,
+        "input_tokens": 3299,
+        "output_tokens": 1314,
+        "outcome": "invalid"
+      },
+      "creator": {
+        "attempts": 0,
+        "responses": 0,
+        "schema_valid_responses": 0,
+        "duration_ms": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "outcome": "failed"
+      },
+      "failure": "INVALID_OUTPUT",
+      "assets_passing_hard_gates": 0,
+      "assets_evaluated": 0
+    },
+    {
+      "sample": 2,
+      "duration_ms": 16115,
+      "planner": {
+        "attempts": 3,
+        "responses": 3,
+        "schema_valid_responses": 3,
+        "duration_ms": 16114,
+        "input_tokens": 3299,
+        "output_tokens": 1314,
+        "outcome": "invalid"
+      },
+      "creator": {
+        "attempts": 0,
+        "responses": 0,
+        "schema_valid_responses": 0,
+        "duration_ms": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "outcome": "failed"
+      },
+      "failure": "INVALID_OUTPUT",
+      "assets_passing_hard_gates": 0,
+      "assets_evaluated": 0
+    },
+    {
+      "sample": 3,
+      "duration_ms": 15413,
+      "planner": {
+        "attempts": 3,
+        "responses": 3,
+        "schema_valid_responses": 3,
+        "duration_ms": 15413,
+        "input_tokens": 3299,
+        "output_tokens": 1314,
+        "outcome": "invalid"
+      },
+      "creator": {
+        "attempts": 0,
+        "responses": 0,
+        "schema_valid_responses": 0,
+        "duration_ms": 0,
+        "input_tokens": null,
+        "output_tokens": null,
+        "outcome": "failed"
+      },
+      "failure": "INVALID_OUTPUT",
+      "assets_passing_hard_gates": 0,
+      "assets_evaluated": 0
+    }
+  ],
+  "schema_valid_responses": 9,
+  "received_responses": 9,
+  "campaigns_generated": 0,
+  "assets_passing_hard_gates": 0,
+  "assets_evaluated": 0
+}

@@ -31,6 +31,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
     return <main><Nav signedIn /><p className="error" role="alert">{error.message}</p></main>;
   }
 
+  const mailpitPort = Number(process.env.MAILPIT_PUBLIC_PORT ?? 8025);
   const ended = ["SUCCEEDED", "FAILED", "CANCELLED"].includes(run.status);
   const canPause = ["QUEUED", "RUNNING", "WAITING_EVENT", "WAITING_TIME"].includes(run.status);
   return <main>
@@ -60,7 +61,7 @@ export default async function RunPage({ params }: { params: Promise<{ id: string
       </table></div>
       {run.landing_links.length > 0 && <p>Test signup pages · {run.landing_links.map((link, index) =>
         <a key={link} href={link}>Open page {index + 1} </a>)}</p>}
-      <p><a href="http://127.0.0.1:8025/">Open Mailpit inbox</a></p>
+      <p><a href={`http://127.0.0.1:${mailpitPort}/`}>Open Mailpit inbox</a></p>
     </section>
     {run.uncertain_message_id && <section className="panel">
       <h2>Review uncertain email</h2>
