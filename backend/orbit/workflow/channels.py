@@ -49,8 +49,8 @@ def message_id(key: str) -> str:
     return f"<{canonical_hash(key)}@orbit.invalid>"
 
 
-def trial_url(token: UUID) -> str:
-    return f"http://127.0.0.1:8000/trial/{token}"
+def trial_url(token: UUID, port: int = 8000) -> str:
+    return f"http://127.0.0.1:{port}/trial/{token}"
 
 
 def send_mail(settings: Settings, mail: Mail) -> MailResult:
@@ -66,7 +66,9 @@ def send_mail(settings: Settings, mail: Mail) -> MailResult:
     msg["To"] = mail.to
     msg["Subject"] = " ".join(mail.subject.split())
     msg["Message-ID"] = mail.message_id
-    msg.set_content(f"{mail.body}\n\n{mail.cta}: {trial_url(mail.landing_token)}")
+    msg.set_content(
+        f"{mail.body}\n\n{mail.cta}: {trial_url(mail.landing_token, settings.public_api_port)}"
+    )
     try:
         client = smtplib.SMTP(settings.smtp_host, settings.smtp_port, timeout=3)
     except (OSError, smtplib.SMTPException):

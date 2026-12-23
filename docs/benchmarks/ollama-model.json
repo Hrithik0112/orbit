@@ -1,0 +1,109 @@
+{
+  "provider": "ollama",
+  "model": "qwen2.5:1.5b",
+  "reference": "archflow_context.json",
+  "planner_prompt": "planner-v2",
+  "creator_prompt": "creator-v2",
+  "rubric": {
+    "input": "fixed fixture campaign",
+    "usage": {
+      "attempts": 1,
+      "responses": 1,
+      "schema_valid_responses": 1,
+      "duration_ms": 4408,
+      "input_tokens": 2608,
+      "output_tokens": 151,
+      "outcome": "valid"
+    },
+    "scores": {
+      "relevance": 4,
+      "brand_alignment": 4,
+      "clarity": 4,
+      "cta_quality": 4,
+      "groundedness": 4,
+      "explanation": "The campaign draft is well-researched and targets the appropriate personas. It provides clear, concise language and includes relevant use cases. The CTA is strong and specific, and the budget is aligned with the objective. The campaign is grounded in the product and persona descriptions provided. The use of direct invitations and use-case prompts effectively targets the intended audiences. The language is precise and avoids performance guarantees, which is in line with the brand rules. The campaign is well-aligned with the product and persona descriptions provided, making it highly relevant, a"
+    }
+  },
+  "samples": [
+    {
+      "sample": 1,
+      "duration_ms": 86688,
+      "planner": {
+        "attempts": 1,
+        "responses": 1,
+        "schema_valid_responses": 1,
+        "duration_ms": 6686,
+        "input_tokens": 1304,
+        "output_tokens": 457,
+        "outcome": "valid"
+      },
+      "creator": {
+        "attempts": 3,
+        "responses": 2,
+        "schema_valid_responses": 2,
+        "duration_ms": 80001,
+        "input_tokens": 2878,
+        "output_tokens": 4294,
+        "outcome": "timeout"
+      },
+      "failure": "MODEL_TIMEOUT",
+      "assets_passing_hard_gates": 0,
+      "assets_evaluated": 0
+    },
+    {
+      "sample": 2,
+      "duration_ms": 83981,
+      "planner": {
+        "attempts": 1,
+        "responses": 1,
+        "schema_valid_responses": 1,
+        "duration_ms": 5401,
+        "input_tokens": 1304,
+        "output_tokens": 457,
+        "outcome": "valid"
+      },
+      "creator": {
+        "attempts": 3,
+        "responses": 3,
+        "schema_valid_responses": 3,
+        "duration_ms": 78578,
+        "input_tokens": 4325,
+        "output_tokens": 6481,
+        "outcome": "invalid"
+      },
+      "failure": "INVALID_OUTPUT",
+      "assets_passing_hard_gates": 0,
+      "assets_evaluated": 0
+    },
+    {
+      "sample": 3,
+      "duration_ms": 83502,
+      "planner": {
+        "attempts": 1,
+        "responses": 1,
+        "schema_valid_responses": 1,
+        "duration_ms": 5439,
+        "input_tokens": 1304,
+        "output_tokens": 457,
+        "outcome": "valid"
+      },
+      "creator": {
+        "attempts": 3,
+        "responses": 3,
+        "schema_valid_responses": 3,
+        "duration_ms": 78062,
+        "input_tokens": 4325,
+        "output_tokens": 6481,
+        "outcome": "invalid"
+      },
+      "failure": "INVALID_OUTPUT",
+      "assets_passing_hard_gates": 0,
+      "assets_evaluated": 0
+    }
+  ],
+  "schema_valid_responses": 11,
+  "received_responses": 11,
+  "campaigns_generated": 0,
+  "assets_passing_hard_gates": 0,
+  "assets_evaluated": 0
+}

@@ -4,3 +4,6 @@
 **/.next
 .env
 **/__pycache__
+.orbit-demo
+test-results
+playwright-report

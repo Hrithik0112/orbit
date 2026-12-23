@@ -1,0 +1,29 @@
+{
+  "campaign_name": "Archflow trial campaign",
+  "objective": "Generate 20 qualified trial sign-ups in a fictional 30-day campaign.",
+  "budget_cents": 10000,
+  "product_id": "10000000-0000-4000-8000-000000000001",
+  "product_name": "Archflow",
+  "product_description": "AI-assisted diagramming product.",
+  "brand_rules": "Use precise language. Avoid performance guarantees.\nBan: free forever",
+  "personas": [
+    {
+      "id": "20000000-0000-4000-8000-000000000001",
+      "name": "Engineering managers",
+      "description": "Explain architecture decisions across engineering teams."
+    },
+    {
+      "id": "20000000-0000-4000-8000-000000000002",
+      "name": "Software architects",
+      "description": "Draft diagrams to explore and communicate system designs."
+    }
+  ],
+  "claims": [
+    {
+      "id": "30000000-0000-4000-8000-000000000001",
+      "statement": "Archflow is an AI-assisted diagramming product.",
+      "revision": 1,
+      "source": "Orbit PRD: Golden-path demo"
+    }
+  ]
+}

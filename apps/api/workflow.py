@@ -169,7 +169,7 @@ def run_details(run_id: UUID, db: Db, member: Scope) -> RunDetails:
         events=recent,
         event_cursor=recent[-1].sequence if recent else 0,
         landing_links=[
-            trial_url(row.landing_token)
+            trial_url(row.landing_token, get_settings().public_api_port)
             for row in run_recipients(db, run)
             if row.landing_published and run.status not in {"FAILED", "CANCELLED"}
         ],

@@ -10,7 +10,7 @@ Source of scope: [PRD](Orbit-PRD.md). The source PRD is preserved as supplied; t
 | 3: approval | Verified with fixtures | Exact snapshot approval and stale approval blocking |
 | 4: execution | Verified locally | Durable local actions and crash recovery |
 | 5: experiments | Verified locally | Separate provenance, fixed-horizon results, and approved optimization |
-| 6: hardening | Not started | Reproducible complete MVP demo |
+| 6: hardening | Verified locally in fixture mode | Reproducible complete MVP demo |
 | 7–8: enhancements | Deferred | Follow P0 completion |
 
 ## Phase 0 verification
@@ -78,3 +78,17 @@ After Docker Desktop started during Phase 1, the full Compose stack built and st
   and launched and completed the updated campaign version.
 - The analytics page was verified over HTTP. Local workflow runs are capped at four contacts,
   so the seeded simulator is the demonstration path for a statistically eligible sample.
+
+
+## Phase 6 verification
+
+- A clean isolated demo seed and reset were exercised. All 81 backend tests, including the
+  40-case evaluation corpus and transaction rollback, passed. Frontend lint and type checks
+  and the production web build passed.
+- Playwright verified generation, revision, evaluation, approval, local launch and conversion,
+  and the optimization UI. Screenshots and the browser recording are in the [demo walkthrough](demo.md).
+- All 20 benchmark runs resumed after a worker restart with 80 replayed notifications and
+  zero duplicate channel effects. The measured CRUD p95 was 6.96 ms with 1,000 synthetic
+  contacts. The [benchmark report](benchmarks.md) includes the data and commands.
+- The updated local Qwen planner passed three out of three trials. The small model's creator
+  completed zero out of three batches, so the portfolio walkthrough uses the fixture provider.

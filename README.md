@@ -1,6 +1,24 @@
 # Orbit
 
-Local-first AI marketing orchestration. Create a workspace, manage business context, import synthetic contacts, and generate and review campaign drafts. See the [PRD and phase plan](docs/Orbit-PRD.md), [implementation status](docs/implementation-status.md) and [architecture](docs/architecture.md).
+Orbit takes a campaign brief through generation, human approval, durable execution, and a measured optimization experiment. Everything runs locally with synthetic contacts. See the [PRD and phase plan](docs/Orbit-PRD.md), [implementation status](docs/implementation-status.md) and [architecture](docs/architecture.md).
+
+
+## Portfolio demo
+
+[Watch the recorded demo](docs/demo-media/orbit-demo.mp4) or follow the [demo walkthrough](docs/demo.md).
+The [API guide](docs/api.md) describes the request and event contracts. See
+[benchmark results](docs/benchmarks.md) for the measured fixture and local-model behavior.
+
+```sh
+./scripts/demo.sh start
+```
+
+This starts an isolated fixture stack and seeds the Archflow workspace. Open
+[the demo app](http://127.0.0.1:3100/), choose **Open a workspace**, and paste the access key
+stored in `.orbit-demo/access.json`. Mailpit is at [127.0.0.1:8125](http://127.0.0.1:8125/).
+Use `./scripts/demo.sh stop` to stop the demo and keep its data, or
+`./scripts/demo.sh reset` to clear the demo volume and local key before starting fresh.
+
 
 ## Start locally
 
@@ -19,7 +37,7 @@ This creates `.env` from `.env.example` if absent and builds/starts PostgreSQL, 
 
 `docker compose down` stops services and retains database data. `docker compose logs -f api worker` inspects startup. If Docker is unavailable, start Docker Desktop before running the script. Workflow delivery stays in simulation mode.
 
-## Try the Phase 1 workspace
+## Create a workspace
 
 Open the web app and create a workspace. Select **Use the Archflow demo** to seed one product,
 an approved claim, two personas, 200 synthetic contacts, and a draft campaign. Save the access
@@ -110,4 +128,4 @@ npm run typecheck
 npm run build
 ```
 
-Run the web with `npm run dev`. With PostgreSQL configured, run `uv run alembic upgrade head` before starting the API with `uv run uvicorn apps.api.main:app --reload`. The Compose API applies migrations on startup. The web reads `API_BASE_URL` server-side (default `http://127.0.0.1:8000`). CI checks the fixture-only code and boots the full Compose stack without model keys. [Model configuration](docs/architecture.md#model-configuration) covers host Ollama setup for later phases.
+Run the web with `npm run dev`. With PostgreSQL configured, run `uv run alembic upgrade head` before starting the API with `uv run uvicorn apps.api.main:app --reload`. The Compose API applies migrations on startup. The web reads `API_BASE_URL` server-side (default `http://127.0.0.1:8000`). CI checks the fixture-only code and boots the full Compose stack without model keys. [Model configuration](docs/architecture.md#model-configuration) covers host Ollama setup.

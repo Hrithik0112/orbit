@@ -9,3 +9,6 @@ node_modules/
 .next/
 *.tsbuildinfo
 .DS_Store
+.orbit-demo/
+playwright-report/
+test-results/

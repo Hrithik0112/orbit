@@ -1,0 +1,61 @@
+{
+  "crud": {
+    "contacts": 1000,
+    "overall": {
+      "count": 125,
+      "p50_ms": 4.89,
+      "p95_ms": 6.96
+    },
+    "by_operation": {
+      "create": {
+        "count": 25,
+        "p50_ms": 5.12,
+        "p95_ms": 6.96
+      },
+      "list": {
+        "count": 25,
+        "p50_ms": 3.54,
+        "p95_ms": 4.53
+      },
+      "update": {
+        "count": 25,
+        "p50_ms": 5.53,
+        "p95_ms": 8.74
+      },
+      "delete": {
+        "count": 25,
+        "p50_ms": 4.44,
+        "p95_ms": 6.82
+      },
+      "contacts": {
+        "count": 25,
+        "p50_ms": 4.87,
+        "p95_ms": 5.84
+      }
+    }
+  },
+  "recovery": {
+    "runs": 20,
+    "restored_runs": 20,
+    "replayed_notifications": 80,
+    "duplicate_channel_effects": 0,
+    "batch_seconds": 26.22,
+    "runs_per_minute": 45.76,
+    "stop_to_all_complete_seconds": 12.36,
+    "run_duration": {
+      "count": 20,
+      "p50_ms": 25581.42,
+      "p95_ms": 25773.15
+    },
+    "email_action_wall_time": {
+      "count": 80,
+      "p50_ms": 8.63,
+      "p95_ms": 14.59
+    },
+    "fixture_generation_wall_time": {
+      "count": 20,
+      "p50_ms": 257.35,
+      "p95_ms": 583.09
+    }
+  }
+}
